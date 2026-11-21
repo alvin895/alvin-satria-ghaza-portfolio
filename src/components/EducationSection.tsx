@@ -1,86 +1,107 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { GraduationCap, School, Briefcase, Image as ImageIcon, Sparkles } from "lucide-react";
+import { useRef } from "react";
+import { motion, useScroll, useSpring } from "framer-motion";
+import { GraduationCap, School, Briefcase, Sparkles, Image as ImageIcon } from "lucide-react";
 import { portfolioData } from "@/data/portfolioData";
+import Reveal from "./motion/Reveal";
 
 export default function EducationSection() {
   const { educationJourney, internship, activities } = portfolioData;
+  const timelineRef = useRef<HTMLDivElement>(null);
+
+  // Vertical timeline line scroll-fill animation
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ["start 70%", "end 50%"],
+  });
+
+  const lineHeight = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 24,
+  });
 
   return (
     <section
       id="education"
-      className="border-t border-[#2E333B] bg-[#191C20] py-20 text-[#F7F8FA] lg:py-24"
+      className="relative z-20 -mt-8 rounded-t-[36px] border-t border-border-dark bg-charcoal py-24 text-ivory shadow-2xl"
     >
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-16 px-6">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="flex flex-col gap-2 max-w-prose"
-        >
-          <span className="font-mono text-xs uppercase tracking-widest text-[#4F8CFF]">
-            03 / Education &amp; Activities
-          </span>
-          <h2 className="font-headline text-3xl font-bold tracking-tight text-[#F7F8FA] sm:text-4xl lg:text-5xl">
-            My Journey
+      <div className="mx-auto max-w-[1200px] px-6">
+        {/* Section Label */}
+        <Reveal>
+          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-ivory-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-orange" />
+            <span>03 / My Journey</span>
+          </div>
+        </Reveal>
+
+        {/* Section Headline */}
+        <Reveal delay={0.1}>
+          <h2 className="text-section-title font-headline font-bold text-ivory mt-3 mb-16 text-balance">
+            Milestones in <span className="font-serif italic font-normal text-orange">education</span> &amp;{" "}
+            hands-on <span className="font-serif italic font-normal text-orange">activities</span>.
           </h2>
-          <p className="font-body text-base text-[#9CA3AF]">
-            Alur perjalanan pendidikan, pengalaman magang, serta dokumentasi kegiatan yang membentuk fondasi rekayasa sistem saya.
-          </p>
-        </motion.div>
+        </Reveal>
 
         {/* Central Flowchart Timeline */}
-        <div className="relative">
-          {/* Vertical Trunk Line */}
+        <div ref={timelineRef} className="relative mb-20">
+          {/* Background Track Line */}
           <div
             aria-hidden="true"
-            className="hidden md:block absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-[#2E333B] via-[#4F8CFF]/60 to-[#4F8CFF]"
+            className="hidden md:block absolute left-1/2 -translate-x-1/2 top-4 bottom-4 w-[2px] bg-border-dark"
           />
           <div
             aria-hidden="true"
-            className="md:hidden absolute left-3 top-0 bottom-0 w-px bg-gradient-to-b from-[#2E333B] via-[#4F8CFF]/60 to-[#4F8CFF]"
+            className="md:hidden absolute left-4 top-4 bottom-4 w-[2px] bg-border-dark"
           />
 
-          <div className="flex flex-col gap-10 md:gap-14">
+          {/* Animated Orange Fill Line */}
+          <motion.div
+            aria-hidden="true"
+            style={{ scaleY: lineHeight }}
+            className="hidden md:block absolute left-1/2 -translate-x-1/2 top-4 bottom-4 w-[2px] bg-orange origin-top shadow-[0_0_12px_rgba(255,113,56,0.6)]"
+          />
+          <motion.div
+            aria-hidden="true"
+            style={{ scaleY: lineHeight }}
+            className="md:hidden absolute left-4 top-4 bottom-4 w-[2px] bg-orange origin-top shadow-[0_0_12px_rgba(255,113,56,0.6)]"
+          />
+
+          <div className="flex flex-col gap-12 md:gap-16">
             {educationJourney.map((stage, index) => {
-              const isEven = index % 2 === 0; // 0 (SD: Left), 1 (SMP: Right), 2 (SMA: Left), 3 (PNP: Right)
+              const isEven = index % 2 === 0; // 0, 2 left; 1, 3 right
               const isActive = stage.isActive;
 
               return (
                 <div
                   key={stage.id}
-                  className="relative grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-14 items-center pl-10 md:pl-0"
+                  className="relative grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-16 items-center pl-10 md:pl-0"
                 >
-                  {/* Flowchart Node / Pin */}
+                  {/* Central Node Pin */}
                   <span
                     aria-hidden="true"
-                    className={`absolute left-1.5 md:left-1/2 md:-translate-x-1/2 top-8 md:top-1/2 md:-translate-y-1/2 rounded-full ring-4 ring-[#191C20] z-10 transition-colors ${
+                    className={`absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-8 md:top-1/2 md:-translate-y-1/2 rounded-full ring-4 ring-charcoal z-10 transition-all duration-300 ${
                       isActive
-                        ? "h-4 w-4 bg-[#4F8CFF] shadow-[0_0_12px_#4F8CFF]"
-                        : "h-3.5 w-3.5 bg-[#191C20] border-2 border-[#9CA3AF]"
+                        ? "h-4 w-4 bg-orange shadow-[0_0_16px_rgba(255,113,56,0.9)]"
+                        : "h-3.5 w-3.5 bg-surface border-2 border-ivory-muted"
                     }`}
                   />
 
-                  {/* Branch Connectors */}
-                  {/* Mobile connector */}
+                  {/* Horizontal Branch Connectors */}
                   <span
                     aria-hidden="true"
                     className={`md:hidden absolute left-4 top-9 w-6 h-px ${
-                      isActive ? "bg-[#4F8CFF]" : "bg-[#2E333B]"
+                      isActive ? "bg-orange" : "bg-border-dark"
                     }`}
                   />
-                  {/* Desktop connector */}
                   <span
                     aria-hidden="true"
                     className={`hidden md:block absolute top-1/2 -translate-y-1/2 h-px ${
-                      isEven ? "right-1/2 w-7" : "left-1/2 w-7"
-                    } ${isActive ? "bg-[#4F8CFF]" : "bg-[#2E333B]"}`}
+                      isEven ? "right-1/2 w-8" : "left-1/2 w-8"
+                    } ${isActive ? "bg-orange" : "bg-border-dark"}`}
                   />
 
-                  {/* Stage Card */}
+                  {/* Timeline Card */}
                   <div
                     className={`${
                       isEven
@@ -88,63 +109,67 @@ export default function EducationSection() {
                         : "md:col-start-2 md:order-2"
                     }`}
                   >
-                    <article
-                      className={`overflow-hidden rounded-lg bg-[#21252B] border transition-colors ${
-                        isActive
-                          ? "border-[#4F8CFF] shadow-[0_0_24px_rgba(79,140,255,0.12)]"
-                          : "border-[#2E333B] hover:border-[#4F8CFF]/80"
-                      }`}
-                    >
-                      {/* Photo Placeholder / Banner */}
-                      <div className="aspect-[16/9] bg-[#292E36] border-b border-[#2E333B] flex flex-col items-center justify-center gap-2 p-4 text-center">
-                        {isActive ? (
-                          <GraduationCap className="h-8 w-8 text-[#4F8CFF]" />
-                        ) : (
-                          <School className="h-8 w-8 text-[#9CA3AF]" />
-                        )}
-                        <span className="font-mono text-xs text-[#9CA3AF]">
-                          Foto Sekolah / Kampus Placeholder • {stage.title}
-                        </span>
-                      </div>
-
-                      {/* Content */}
-                      <div className="p-6 flex flex-col gap-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`font-mono text-xs font-semibold ${
-                              isActive ? "text-[#4F8CFF]" : "text-[#4F8CFF]"
-                            }`}
-                          >
-                            {stage.stageCode}
-                          </span>
-                          <span className="font-mono text-xs text-[#9CA3AF]">
-                            {stage.period}
+                    <Reveal delay={0.15 + index * 0.08} direction={isEven ? "left" : "right"}>
+                      <article
+                        className={`overflow-hidden rounded-2xl bg-surface border transition-all duration-300 ${
+                          isActive
+                            ? "border-orange/60 shadow-[0_0_32px_rgba(255,113,56,0.14)]"
+                            : "border-border-dark hover:border-orange/40 hover:shadow-lg"
+                        }`}
+                      >
+                        {/* Photo / Institution Placeholder Banner */}
+                        <div className="aspect-[16/8] bg-surface-raised border-b border-border-dark flex flex-col items-center justify-center gap-2 p-5 text-center">
+                          {isActive ? (
+                            <GraduationCap className="h-8 w-8 text-orange" />
+                          ) : (
+                            <School className="h-8 w-8 text-ivory-muted" />
+                          )}
+                          <span className="font-mono text-xs text-ivory-muted">
+                            {stage.institution} • {stage.stageCode}
                           </span>
                         </div>
-                        <h3 className="font-headline text-lg font-bold text-[#F7F8FA]">
-                          {stage.title}
-                        </h3>
-                        <p className="font-body text-sm font-medium text-[#9CA3AF]">
-                          {stage.institution}
-                        </p>
-                      </div>
-                    </article>
+
+                        {/* Card Content */}
+                        <div className="p-6 flex flex-col gap-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`font-mono text-xs font-semibold ${
+                                isActive ? "text-orange" : "text-ivory-muted"
+                              }`}
+                            >
+                              {stage.stageCode}
+                            </span>
+                            <span className="font-mono text-xs text-ivory-muted">
+                              {stage.period}
+                            </span>
+                          </div>
+                          <h3 className="font-headline text-lg font-bold text-ivory">
+                            {stage.title}
+                          </h3>
+                          <p className="font-body text-xs text-ivory-muted leading-relaxed">
+                            {stage.description}
+                          </p>
+                        </div>
+                      </article>
+                    </Reveal>
                   </div>
 
-                  {/* Context Marker Label on Opposite Column */}
+                  {/* Context Milestone Descriptor on Opposite Column */}
                   <div
-                    className={`hidden md:flex flex-col gap-1 ${
+                    className={`hidden md:flex flex-col gap-1.5 ${
                       isEven
-                        ? "md:col-start-2 md:items-start md:pl-4 text-left"
-                        : "md:col-start-1 md:order-1 md:items-end md:pr-4 text-right"
+                        ? "md:col-start-2 md:items-start md:pl-6 text-left"
+                        : "md:col-start-1 md:order-1 md:items-end md:pr-6 text-right"
                     }`}
                   >
-                    <span className="font-mono text-xs uppercase tracking-widest text-[#4F8CFF]">
-                      {stage.subtitle}
-                    </span>
-                    <p className="font-body text-xs text-[#9CA3AF] max-w-xs">
-                      {stage.description}
-                    </p>
+                    <Reveal delay={0.2 + index * 0.08} direction={isEven ? "right" : "left"}>
+                      <span className="font-mono text-xs uppercase tracking-widest text-orange font-semibold">
+                        {stage.subtitle}
+                      </span>
+                      <p className="font-body text-xs text-ivory-muted max-w-xs">
+                        {stage.description}
+                      </p>
+                    </Reveal>
                   </div>
                 </div>
               );
@@ -152,62 +177,69 @@ export default function EducationSection() {
           </div>
         </div>
 
-        {/* Internship & Activities Gallery */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-8 border-t border-[#2E333B]">
+        {/* Bottom Split: Internship & Activities Gallery */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-10 border-t border-border-dark">
           {/* Internship Card */}
           <div className="lg:col-span-4 flex flex-col gap-4">
-            <h3 className="font-headline text-xl font-bold text-[#F7F8FA] flex items-center gap-2">
-              <Briefcase className="h-5 w-5 text-[#4F8CFF]" />
-              <span>Internship</span>
-            </h3>
-            <div className="rounded-lg bg-[#21252B] border border-[#2E333B] p-6 flex flex-col gap-2.5">
-              <span className="font-mono text-xs text-[#4F8CFF]">
-                {internship.period}
-              </span>
-              <h4 className="font-headline text-base font-semibold text-[#F7F8FA]">
-                {internship.title}
-              </h4>
-              <p className="font-body text-xs text-[#9CA3AF]">
-                {internship.companyOrOrganization}
-              </p>
-              <p className="font-body text-xs text-[#9CA3AF] leading-relaxed pt-2 border-t border-[#2E333B]">
-                {internship.description}
-              </p>
-            </div>
+            <Reveal>
+              <h3 className="font-headline text-xl font-bold text-ivory flex items-center gap-2">
+                <Briefcase className="h-5 w-5 text-orange" />
+                <span>Internship</span>
+              </h3>
+            </Reveal>
+
+            <Reveal delay={0.1}>
+              <div className="rounded-2xl bg-surface border border-border-dark p-6 flex flex-col gap-3 hover:border-orange/50 transition-all">
+                <span className="font-mono text-xs font-semibold text-orange">
+                  {internship.period}
+                </span>
+                <h4 className="font-headline text-base font-semibold text-ivory">
+                  {internship.title}
+                </h4>
+                <p className="font-body text-xs text-ivory-muted">
+                  {internship.companyOrOrganization}
+                </p>
+                <p className="font-body text-xs text-ivory-muted leading-relaxed pt-3 border-t border-border-dark">
+                  {internship.description}
+                </p>
+              </div>
+            </Reveal>
           </div>
 
-          {/* Activities Gallery */}
+          {/* Activities Row */}
           <div className="lg:col-span-8 flex flex-col gap-4">
-            <h3 className="font-headline text-xl font-bold text-[#F7F8FA] flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-[#4F8CFF]" />
-              <span>Activities Gallery</span>
-            </h3>
+            <Reveal delay={0.15}>
+              <h3 className="font-headline text-xl font-bold text-ivory flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-orange" />
+                <span>Activities &amp; Workshops</span>
+              </h3>
+            </Reveal>
+
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-              {activities.map((act) => (
-                <article
-                  key={act.id}
-                  className="rounded-lg bg-[#21252B] border border-[#2E333B] overflow-hidden flex flex-col hover:border-[#4F8CFF]/80 transition-colors"
-                >
-                  <div className="aspect-[4/3] bg-[#292E36] border-b border-[#2E333B] flex flex-col items-center justify-center gap-1.5 p-4 text-center">
-                    <ImageIcon className="h-6 w-6 text-[#9CA3AF]" />
-                    <span className="font-mono text-xs text-[#9CA3AF]">
-                      Activity Photo
-                    </span>
-                  </div>
-                  <div className="p-4 flex flex-col gap-1.5 flex-1 justify-between">
-                    <div className="flex flex-col gap-1">
-                      <span className="font-mono text-xs text-[#4F8CFF]">
-                        {act.date}
+              {activities.map((act, idx) => (
+                <Reveal key={act.id} delay={0.2 + idx * 0.08}>
+                  <article className="rounded-2xl bg-surface border border-border-dark overflow-hidden flex flex-col hover:border-orange/50 transition-all h-full">
+                    <div className="aspect-[4/3] bg-surface-raised border-b border-border-dark flex flex-col items-center justify-center gap-1.5 p-4 text-center">
+                      <ImageIcon className="h-6 w-6 text-ivory-muted" />
+                      <span className="font-mono text-[10px] text-ivory-muted">
+                        ACTIVITY PHOTO
                       </span>
-                      <h4 className="font-headline text-sm font-semibold text-[#F7F8FA]">
-                        {act.title}
-                      </h4>
                     </div>
-                    <p className="font-body text-xs text-[#9CA3AF] leading-relaxed">
-                      {act.description}
-                    </p>
-                  </div>
-                </article>
+                    <div className="p-4 flex flex-col gap-2 flex-1 justify-between">
+                      <div className="flex flex-col gap-1">
+                        <span className="font-mono text-[10px] font-semibold text-orange">
+                          {act.date}
+                        </span>
+                        <h4 className="font-headline text-xs font-semibold text-ivory">
+                          {act.title}
+                        </h4>
+                      </div>
+                      <p className="font-body text-[11px] text-ivory-muted leading-relaxed">
+                        {act.description}
+                      </p>
+                    </div>
+                  </article>
+                </Reveal>
               ))}
             </div>
           </div>

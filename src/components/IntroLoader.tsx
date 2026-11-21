@@ -3,24 +3,33 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { portfolioData } from "@/data/portfolioData";
+import { EASING } from "@/lib/motion";
 
 export default function IntroLoader() {
   const [progress, setProgress] = useState(1);
   const [isFinished, setIsFinished] = useState(false);
+  const [shouldRender, setShouldRender] = useState(false);
 
   useEffect(() => {
-    // Periksa apakah animasi sudah pernah dijalankan pada sesi ini
-    const hasLoaded = sessionStorage.getItem("alsagh_intro_seen");
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
+    let hasSeenBefore = false;
+    try {
+      const hasLoaded = sessionStorage.getItem("alsagh_intro_seen");
+      const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+      if (hasLoaded || prefersReducedMotion) {
+        hasSeenBefore = true;
+      }
+    } catch {
+      hasSeenBefore = true;
+    }
 
-    if (hasLoaded || prefersReducedMotion) {
-      const timer = setTimeout(() => {
-        setIsFinished(true);
-      }, 0);
+    if (hasSeenBefore) {
+      const timer = setTimeout(() => setIsFinished(true), 0);
       return () => clearTimeout(timer);
     }
+
+    const timer = setTimeout(() => setShouldRender(true), 0);
 
     const interval = setInterval(() => {
       setProgress((prev) => {
@@ -28,45 +37,62 @@ export default function IntroLoader() {
           clearInterval(interval);
           setTimeout(() => {
             setIsFinished(true);
-            sessionStorage.setItem("alsagh_intro_seen", "true");
-          }, 250);
+            try {
+              sessionStorage.setItem("alsagh_intro_seen", "true");
+            } catch {
+              // ignore
+            }
+          }, 350);
           return 100;
         }
-        return prev + 3;
+        return prev + 4;
       });
-    }, 25);
+    }, 45);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+    };
   }, []);
+
+  if (!shouldRender || isFinished) return null;
 
   return (
     <AnimatePresence>
       {!isFinished && (
         <motion.div
-          key="intro-loader"
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#191C20] px-6 text-[#F7F8FA]"
+          key="intro-curtain"
+          initial={{ y: 0 }}
+          exit={{
+            y: "-100%",
+            transition: {
+              duration: 0.85,
+              ease: EASING,
+            },
+          }}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-charcoal px-6 text-ivory"
           aria-live="polite"
         >
-          <div className="flex w-full max-w-xs flex-col items-center gap-3 text-center">
-            <span className="font-headline text-3xl font-bold tracking-tight text-[#F7F8FA] sm:text-4xl">
-              {portfolioData.personalInfo.brandMonogram}
-            </span>
-            <span className="font-mono text-xs tracking-widest text-[#9CA3AF] uppercase">
-              Portfolio Loading
-            </span>
+          <div className="flex w-full max-w-sm flex-col items-center gap-4 text-center">
+            {/* Monogram & Title */}
+            <div className="flex flex-col items-center gap-1">
+              <span className="font-headline text-3xl font-bold tracking-tight text-ivory sm:text-4xl">
+                Alvin <span className="font-serif italic font-normal text-orange">Satria</span> Ghaza
+              </span>
+              <span className="font-mono text-xs tracking-widest text-ivory-muted uppercase">
+                {portfolioData.personalInfo.brandMonogram} • PORTFOLIO LOADING
+              </span>
+            </div>
 
-            {/* Progress bar container */}
-            <div className="mt-2 h-1 w-48 overflow-hidden rounded-full bg-[#2E333B]">
+            {/* Orange Progress Bar */}
+            <div className="mt-2 h-1 w-52 overflow-hidden rounded-full bg-surface-raised">
               <div
-                className="h-full bg-[#4F8CFF] transition-all duration-75 ease-linear"
+                className="h-full bg-orange transition-all duration-75 ease-linear"
                 style={{ width: `${progress}%` }}
               />
             </div>
 
-            <span className="mt-1 font-mono text-xs font-semibold text-[#4F8CFF]">
+            <span className="font-mono text-xs font-semibold text-orange">
               {progress}%
             </span>
           </div>

@@ -1,134 +1,154 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Camera, Award, Building2, BookOpen, Layers } from "lucide-react";
+import { Building2, BookOpen, Layers, MapPin, Sparkles, User } from "lucide-react";
 import Image from "next/image";
-import { portfolioData } from "@/data/portfolioData";
+import { portfolioData, heroPhotos } from "@/data/portfolioData";
+import Reveal from "./motion/Reveal";
 
 export default function AboutSection() {
   const { personalInfo } = portfolioData;
 
+  const bentoFacts = [
+    {
+      icon: <Building2 className="h-5 w-5 text-orange" />,
+      label: "Institution",
+      value: personalInfo.institution,
+      sub: "Jurusan Teknologi Informasi",
+    },
+    {
+      icon: <BookOpen className="h-5 w-5 text-orange" />,
+      label: "Program",
+      value: personalInfo.studyProgram,
+      sub: "Diploma 3 Rekayasa Komputer",
+    },
+    {
+      icon: <Layers className="h-5 w-5 text-orange" />,
+      label: "Specialization",
+      value: personalInfo.interest,
+      sub: "Linux, Docker, CI/CD, IaC",
+    },
+    {
+      icon: <MapPin className="h-5 w-5 text-orange" />,
+      label: "Location",
+      value: personalInfo.location,
+      sub: "Waktu Indonesia Barat (WIB)",
+    },
+  ];
+
   return (
     <section
       id="about"
-      className="border-t border-[#D3CDC0] bg-[#F5F2EB] py-20 text-[#191C20] lg:py-24"
+      className="relative z-20 -mt-8 rounded-t-[36px] border-t border-border-light bg-ivory py-24 text-charcoal shadow-2xl"
     >
       <div className="mx-auto max-w-[1200px] px-6">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-          {/* Secondary Editorial Portrait Frame */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-5"
-          >
-            <div className="mx-auto flex aspect-[4/5] w-full max-w-[400px] flex-col justify-between rounded-lg border border-[#D3CDC0] bg-[#EDE9DF] p-6 lg:mx-0 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs uppercase tracking-wider text-[#52565E]">
-                  PORTRAIT_02 • EDITORIAL
-                </span>
-                <Camera className="h-4 w-4 text-[#4F8CFF]" />
-              </div>
+        {/* Section Label */}
+        <Reveal>
+          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-ink-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-orange" />
+            <span>02 / About Me</span>
+          </div>
+        </Reveal>
 
-              {personalInfo.secondaryPortraitUrl ? (
-                <div className="relative my-auto h-[65%] w-full overflow-hidden rounded-md border border-[#D3CDC0]">
-                  <Image
-                    src={personalInfo.secondaryPortraitUrl}
-                    alt={`${personalInfo.fullName} portrait`}
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 400px"
-                    className="object-cover"
-                  />
-                </div>
-              ) : (
-                <div className="my-auto flex flex-col items-center justify-center gap-3 text-center">
-                  <div className="flex h-24 w-24 items-center justify-center rounded-md border border-[#D3CDC0] bg-[#E4DFD3] text-[#52565E]">
-                    <Award className="h-10 w-10 stroke-[1.25]" />
+        {/* Editorial Section Headline */}
+        <Reveal delay={0.1}>
+          <h2 className="text-section-title font-headline font-bold text-charcoal mt-3 mb-12 text-balance">
+            Where I <span className="font-serif italic font-normal text-orange">study</span> &amp; what I{" "}
+            <span className="font-serif italic font-normal text-orange">engineer</span>.
+          </h2>
+        </Reveal>
+
+        {/* Content Grid: Photo Frame on Left + Bento on Right */}
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
+          {/* Left Column: Photo in a Rotated Frame with Orange Accent */}
+          <div className="lg:col-span-5 flex justify-center lg:justify-start">
+            <Reveal delay={0.2} direction="right">
+              <div className="relative group">
+                {/* Rotated Orange Accent Frame Behind */}
+                <div
+                  aria-hidden="true"
+                  className="absolute -inset-2 rounded-2xl bg-orange/20 rotate-[-3deg] transition-transform duration-300 group-hover:rotate-[-5deg]"
+                />
+
+                {/* White / Ivory Container */}
+                <div className="relative flex aspect-[4/5] w-[290px] sm:w-[330px] flex-col justify-between rounded-2xl border border-border-light bg-ivory-surface p-6 shadow-md transition-transform duration-300 group-hover:rotate-[1deg]">
+                  <div className="flex items-center justify-between border-b border-border-light pb-3">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                      ARCHIVE • 2026
+                    </span>
+                    <Sparkles className="h-4 w-4 text-orange" />
                   </div>
-                  <p className="font-headline text-base font-semibold text-[#191C20]">
-                    Secondary Portrait Placeholder
-                  </p>
-                  <p className="font-body text-xs text-[#52565E] max-w-xs">
-                    Gunakan foto yang berbeda dari bagian Hero (misal: kegiatan kampus atau workshop).
-                  </p>
+
+                  {/* Image or Architectural Secondary Placeholder */}
+                  <div className="relative my-auto flex h-[62%] w-full flex-col items-center justify-center rounded-xl border border-border-light bg-ivory overflow-hidden">
+                    {heroPhotos.now ? (
+                      <div className="relative h-full w-full">
+                        <Image
+                          src={heroPhotos.now}
+                          alt="Alvin Satria Ghaza secondary view"
+                          fill
+                          sizes="330px"
+                          className="object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-2 text-center p-4">
+                        <User className="h-10 w-10 text-ink-muted stroke-[1.25]" />
+                        <span className="font-mono text-[11px] text-ink-muted">
+                          SECONDARY PORTRAIT
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-border-light pt-3 font-mono text-[11px] text-ink-muted">
+                    <span>POLITEKNIK NEGERI PADANG</span>
+                    <span className="font-semibold text-orange">TEKNIK KOMPUTER</span>
+                  </div>
                 </div>
-              )}
-
-              <div className="flex items-center justify-between border-t border-[#D3CDC0] pt-4 font-mono text-xs text-[#52565E]">
-                <span>POLITEKNIK NEGERI PADANG</span>
-                <span>TI</span>
               </div>
-            </div>
-          </motion.div>
+            </Reveal>
+          </div>
 
-          {/* Biography & Compact Info */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col gap-6 lg:col-span-7"
-          >
-            <div className="flex flex-col gap-2">
-              <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#52565E]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#4F8CFF]" />
-                02 / Profile
-              </span>
-              <h2 className="font-headline text-3xl font-bold tracking-tight text-[#191C20] sm:text-4xl lg:text-5xl">
-                About Me
-              </h2>
-            </div>
+          {/* Right Column: Bio Paragraphs & Bento Fact Cards */}
+          <div className="flex flex-col gap-8 lg:col-span-7">
+            {/* Bio Copy */}
+            <Reveal delay={0.25}>
+              <div className="flex flex-col gap-4 font-body text-base sm:text-lg leading-relaxed text-charcoal">
+                {personalInfo.bioParagraphs.map((para, idx) => (
+                  <p
+                    key={idx}
+                    className={idx === 0 ? "text-charcoal font-medium" : "text-ink-muted"}
+                  >
+                    {para}
+                  </p>
+                ))}
+              </div>
+            </Reveal>
 
-            <div className="flex flex-col gap-4 font-body text-base sm:text-lg leading-relaxed text-[#191C20]">
-              {personalInfo.bioParagraphs.map((paragraph, index) => (
-                <p
-                  key={index}
-                  className={index === 0 ? "text-[#191C20]" : "text-[#52565E]"}
-                >
-                  {paragraph}
-                </p>
+            {/* Bento Fact Cards Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              {bentoFacts.map((fact, idx) => (
+                <Reveal key={fact.label} delay={0.3 + idx * 0.08}>
+                  <div className="flex flex-col gap-2 rounded-xl border border-border-light bg-ivory-surface p-5 transition-all duration-200 hover:border-orange hover:shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs uppercase tracking-wider text-ink-muted">
+                        {fact.label}
+                      </span>
+                      {fact.icon}
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <h4 className="font-headline text-base font-bold text-charcoal">
+                        {fact.value}
+                      </h4>
+                      <p className="font-body text-xs text-ink-muted">
+                        {fact.sub}
+                      </p>
+                    </div>
+                  </div>
+                </Reveal>
               ))}
             </div>
-
-            <div className="grid grid-cols-1 gap-6 border-t border-[#D3CDC0] pt-6 sm:grid-cols-3">
-              <div className="flex items-start gap-3">
-                <Building2 className="h-5 w-5 text-[#4F8CFF] mt-0.5 shrink-0" />
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-mono text-xs uppercase text-[#52565E]">
-                    Institution
-                  </span>
-                  <span className="font-body text-sm font-semibold text-[#191C20]">
-                    {personalInfo.institution}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <BookOpen className="h-5 w-5 text-[#4F8CFF] mt-0.5 shrink-0" />
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-mono text-xs uppercase text-[#52565E]">
-                    Program
-                  </span>
-                  <span className="font-body text-sm font-semibold text-[#191C20]">
-                    {personalInfo.studyProgram}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <Layers className="h-5 w-5 text-[#4F8CFF] mt-0.5 shrink-0" />
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-mono text-xs uppercase text-[#52565E]">
-                    Interest
-                  </span>
-                  <span className="font-body text-sm font-semibold text-[#191C20]">
-                    {personalInfo.interest}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

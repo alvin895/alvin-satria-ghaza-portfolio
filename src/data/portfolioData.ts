@@ -28,6 +28,8 @@ export interface ActivityItem {
 export interface ProjectItem {
   id: string;
   title: string;
+  projectNumber: string;
+  category: "devops" | "web" | "system";
   description: string;
   technologies: string[];
   githubUrl?: string;
@@ -46,6 +48,7 @@ export interface CertificateItem {
   credentialUrl?: string;
   pdfUrl?: string;
   image?: string | null;
+  featured?: boolean;
 }
 
 export interface TechStackItem {
@@ -61,6 +64,19 @@ export interface TargetItem {
   category: string;
   title: string;
   description: string;
+}
+
+export interface RoadmapStage {
+  phase: "Now" | "Next" | "Later";
+  timeframe: string;
+  focus: string;
+  items: string[];
+}
+
+export interface CurrentlyLearningItem {
+  skill: string;
+  progress: number;
+  note: string;
 }
 
 export interface PortfolioData {
@@ -99,8 +115,19 @@ export interface PortfolioData {
   projects: ProjectItem[];
   certificates: CertificateItem[];
   techStack: TechStackItem[];
+  toolsMarquee: {
+    row1: string[];
+    row2: string[];
+  };
+  currentlyLearning: CurrentlyLearningItem[];
+  learningRoadmap: RoadmapStage[];
   futureTargets: TargetItem[];
 }
+
+export const heroPhotos = {
+  now: "/photos/alvin-now.jpg",
+  child: "/photos/alvin-child.jpg",
+};
 
 export const portfolioData: PortfolioData = {
   personalInfo: {
@@ -109,27 +136,27 @@ export const portfolioData: PortfolioData = {
     logoMark: "A.",
     role: "DevOps / Computer Engineering Student",
     headlineTagline: "Learn to adapt and grow. Change is the key to achieving success.",
-    statusBadge: "D3 Teknik Komputer — Politeknik Negeri Padang",
+    statusBadge: "Open to internships & collaboration",
     bioParagraphs: [
-      "Saya adalah mahasiswa D3 Teknik Komputer di Politeknik Negeri Padang, Jurusan Teknologi Informasi. Saya memiliki ketertarikan mendalam pada DevOps, cloud infrastructure, Linux environment, automation, networking, dan software engineering.",
-      "Saya terus mengembangkan kemampuan melalui pembelajaran mandiri, eksperimen terarah, dan berbagai project praktis. Fokus saya adalah memahami bagaimana sebuah sistem dirancang, dibangun, dideploy, dan dikelola secara andal (reliable) serta berskala.",
+      "Saya adalah mahasiswa D3 Teknik Komputer di Politeknik Negeri Padang, Jurusan Teknologi Informasi. Memiliki dedikasi tinggi pada DevOps, cloud infrastructure, Linux systems, automation, networking, dan software engineering.",
+      "Saya terus mengembangkan kompetensi teknis melalui pembelajaran intensif, eksplorasi sistem berbasis kontainer, dan pengerjaan proyek nyata. Fokus utama saya adalah membangun infrastruktur yang andal, scalable, dan terautomasi secara presisi.",
     ],
     institution: "Politeknik Negeri Padang",
     studyProgram: "D3 Teknik Komputer",
     interest: "DevOps & Cloud Infrastructure",
     location: "Padang, Sumatera Barat, Indonesia",
     cvPath: "/cv.pdf", // Taruh file cv.pdf asli di folder public/cv.pdf
-    heroPortraitUrl: null, // Ganti dengan path foto hero (misal: '/images/hero-portrait.jpg') jika sudah tersedia
-    secondaryPortraitUrl: null, // Ganti dengan path foto profil kedua (misal: '/images/about-portrait.jpg')
+    heroPortraitUrl: null, // Ganti di heroPhotos jika foto tersedia di /photos
+    secondaryPortraitUrl: null,
   },
 
   socialLinks: {
-    github: "https://github.com", // Ganti dengan akun GitHub Alvin
-    linkedin: "https://linkedin.com", // Ganti dengan tautan LinkedIn Alvin
-    instagram: "https://instagram.com", // Ganti dengan akun Instagram Alvin
-    whatsapp: "https://wa.me/6280000000000", // Ganti dengan nomor WhatsApp Alvin
-    telegram: "https://t.me/alvinsatriaghaza", // Ganti dengan username Telegram Alvin
-    email: "mailto:alvin@example.com", // Ganti dengan email Alvin
+    github: "https://github.com",
+    linkedin: "https://linkedin.com",
+    instagram: "https://instagram.com",
+    whatsapp: "https://wa.me/6280000000000",
+    telegram: "https://t.me/alvinsatriaghaza",
+    email: "alvin.satriaghaza@example.com",
   },
 
   educationJourney: [
@@ -140,7 +167,7 @@ export const portfolioData: PortfolioData = {
       title: "Sekolah Dasar (SD)",
       institution: "[Nama Sekolah Dasar Placeholder]",
       subtitle: "01 / Foundation",
-      description: "Masa awal eksplorasi logika dasar, rasa ingin tahu terhadap cara kerja komputer, dan pengenalan teknologi.",
+      description: "Fondasi awal ketertarikan pada sains, logika dasar, dan eksplorasi perangkat komputer pertama kali.",
       image: null,
     },
     {
@@ -150,7 +177,7 @@ export const portfolioData: PortfolioData = {
       title: "Sekolah Menengah Pertama (SMP)",
       institution: "[Nama SMP Placeholder]",
       subtitle: "02 / Exploration",
-      description: "Mulai mengenal pemecahan masalah secara terstruktur, pengoperasian komputer tingkat lanjut, dan ketertarikan pada sistem.",
+      description: "Memulai pemecahan masalah algoritma sederhana, eksplorasi sistem operasi, dan ketertarikan pada rekayasa teknologi.",
       image: null,
     },
     {
@@ -160,7 +187,7 @@ export const portfolioData: PortfolioData = {
       title: "Sekolah Menengah Atas (SMA/SMK)",
       institution: "[Nama SMA/SMK Placeholder]",
       subtitle: "03 / Direction",
-      description: "Memantapkan minat dan tekad untuk terjun ke bidang teknologi informasi, rekayasa komputer, dan jaringan.",
+      description: "Memantapkan arah akademik dan minat mendalam menuju bidang rekayasa sistem komputer dan jaringan informasi.",
       image: null,
     },
     {
@@ -170,39 +197,39 @@ export const portfolioData: PortfolioData = {
       title: "Politeknik Negeri Padang",
       institution: "D3 Teknik Komputer — Jurusan Teknologi Informasi",
       subtitle: "04 / Current Node",
-      description: "Mendalami Linux, arsitektur komputer, jaringan, cloud infrastructure, automation, serta metodologi software engineering modern.",
+      description: "Fokus mendalami arsitektur sistem Linux, cloud computing, pipeline CI/CD, jaringan komputer, dan rekayasa perangkat lunak modern.",
       isActive: true,
       image: null,
     },
   ],
 
   internship: {
-    title: "[Pengalaman Magang / Praktik Kerja Placeholder]",
+    title: "[Pengalaman Magang / Praktik Kerja Industri]",
     companyOrOrganization: "[Nama Instansi / Perusahaan Placeholder]",
     period: "[Periode Magang Placeholder]",
-    description: "Slot khusus untuk mendeskripsikan pengalaman magang, proyek yang ditangani, dan dampak yang dihasilkan setelah pelaksanaan magang.",
+    description: "Slot khusus untuk mendokumentasikan peran, proyek sistem yang ditangani, serta dampak teknis yang dihasilkan selama magang.",
   },
 
   activities: [
     {
       id: "act-1",
-      title: "[Dokumentasi Kegiatan 01]",
+      title: "[Dokumentasi Praktikum Sistem & Jaringan]",
       date: "[Bulan & Tahun Placeholder]",
-      description: "Dokumentasi kegiatan akademik, praktikum sistem jaringan, atau workshop teknologi di kampus.",
+      description: "Praktek konfigurasi switch/router, instalasi server Linux lokal, dan implementasi subnetting di laboratorium kampus.",
       image: null,
     },
     {
       id: "act-2",
-      title: "[Dokumentasi Kegiatan 02]",
+      title: "[Workshop & Seminar Cloud Infrastructure]",
       date: "[Bulan & Tahun Placeholder]",
-      description: "Partisipasi dalam seminar, kompetisi teknologi, atau proyek kolaborasi tim.",
+      description: "Partisipasi aktif dalam seminar industri teknologi seputar tren kontainerisasi, Kubernetes, dan cloud computing.",
       image: null,
     },
     {
       id: "act-3",
-      title: "[Dokumentasi Kegiatan 03]",
+      title: "[Kegiatan Kolaborasi & Proyek Mahasiswa]",
       date: "[Bulan & Tahun Placeholder]",
-      description: "Aktivitas organisasi kemahasiswaan atau pelatihan mandiri di bidang cloud computing.",
+      description: "Kolaborasi tim dalam pengembangan aplikasi terdistribusi dan simulasi otomatisasi pengujian sistem.",
       image: null,
     },
   ],
@@ -210,31 +237,49 @@ export const portfolioData: PortfolioData = {
   projects: [
     {
       id: "proj-1",
-      title: "[Project 01 — DevOps Automation & CI/CD Pipeline]",
-      description: "Implementasi otomasi deployment aplikasi menggunakan Docker container, Linux server, dan pipeline continuous integration.",
+      projectNumber: "01",
+      title: "[DevOps Automation & Scalable CI/CD Pipeline]",
+      category: "devops",
+      description: "Rancang bangun alur kerja otomatisasi deployment berbasis GitHub Actions, Docker container orchestration, dan reverse proxy Nginx pada lingkungan Linux server.",
       technologies: ["Linux", "Docker", "CI/CD", "Bash", "Nginx"],
       githubUrl: "https://github.com",
-      demoUrl: "#showcase",
+      demoUrl: "#projects",
       featured: true,
       image: null,
     },
     {
       id: "proj-2",
-      title: "[Project 02 — Web Application & System Monitor]",
-      description: "Aplikasi web modern untuk pemantauan metrik server secara real-time dengan antarmuka yang responsif dan terintegrasi API.",
+      projectNumber: "02",
+      title: "[Real-time Server Metric & System Dashboard]",
+      category: "web",
+      description: "Aplikasi web responsif untuk pemantauan kesehatan node server, penggunaan CPU/RAM, dan status latency jaringan secara real-time via REST API.",
       technologies: ["Next.js", "TypeScript", "Tailwind CSS", "REST API"],
       githubUrl: "https://github.com",
-      demoUrl: "#showcase",
-      featured: true,
+      demoUrl: "#projects",
+      featured: false,
       image: null,
     },
     {
       id: "proj-3",
-      title: "[Project 03 — Cloud Infrastructure Architecture]",
-      description: "Perancangan topologi jaringan virtual, manajemen konfigurasi server, dan sistem backup otomatis pada private cloud.",
-      technologies: ["Cloud Computing", "Networking", "Python", "Automation"],
+      projectNumber: "03",
+      title: "[Cloud Network Topology & Automated Backup System]",
+      category: "system",
+      description: "Perancangan arsitektur jaringan virtual private, manajemen konfigurasi otomatis via scripting Python, dan backup snapshot periodik.",
+      technologies: ["Cloud Computing", "Python", "Automation", "Networking"],
       githubUrl: "https://github.com",
-      demoUrl: "#showcase",
+      demoUrl: "#projects",
+      featured: false,
+      image: null,
+    },
+    {
+      id: "proj-4",
+      projectNumber: "04",
+      title: "[Containerized Microservices Cluster Testbed]",
+      category: "devops",
+      description: "Eksperimen deployment microservices multi-kontainer dengan service discovery internal, health checks, dan log aggregation terpusat.",
+      technologies: ["Docker Compose", "Linux", "Microservices", "Shell"],
+      githubUrl: "https://github.com",
+      demoUrl: "#projects",
       featured: false,
       image: null,
     },
@@ -243,52 +288,141 @@ export const portfolioData: PortfolioData = {
   certificates: [
     {
       id: "cert-1",
-      title: "[Sertifikat 01 — Linux Administration & Fundamentals]",
+      title: "[Linux System Administration & Shell Scripting]",
       issuer: "[Lembaga Penerbit / Organisasi Placeholder]",
       issueDate: "[Tanggal & Tahun Terbit]",
-      summary: "Sertifikasi keahlian dasar administrasi sistem Linux, manajemen user, izin berkas, dan scripting shell.",
-      skills: ["Linux", "Bash Scripting", "System Administration"],
+      summary: "Pengujian kompetensi dalam manajemen hak akses, pengelolaan proses daemon, automasi skrip Bash, dan konfigurasi keamanan server Linux.",
+      skills: ["Linux", "Bash Scripting", "System Administration", "Security"],
       credentialUrl: "#",
       pdfUrl: "#",
       image: null,
+      featured: true,
     },
     {
       id: "cert-2",
-      title: "[Sertifikat 02 — Cloud Computing & DevOps Essentials]",
+      title: "[Cloud Computing Architecture & Container Essentials]",
       issuer: "[Lembaga Penerbit / Organisasi Placeholder]",
       issueDate: "[Tanggal & Tahun Terbit]",
-      summary: "Pelatihan dan sertifikasi konsep cloud infrastructure, containerization, dan alur kerja continuous integration.",
-      skills: ["Docker", "Cloud Architecture", "DevOps Principles"],
+      summary: "Sertifikasi konsep cloud virtualization, manajemen image kontainer Docker, volume persistent, dan deployment pipeline.",
+      skills: ["Docker", "Cloud Architecture", "DevOps Principles", "Virtualization"],
       credentialUrl: "#",
       pdfUrl: "#",
       image: null,
+      featured: false,
     },
     {
       id: "cert-3",
-      title: "[Sertifikat 03 — Software Engineering & Web Development]",
+      title: "[Modern Web Development & TypeScript Engineering]",
       issuer: "[Lembaga Penerbit / Organisasi Placeholder]",
       issueDate: "[Tanggal & Tahun Terbit]",
-      summary: "Sertifikasi penyelesaian program pelatihan pengembangan aplikasi modern berbasis TypeScript dan arsitektur web.",
-      skills: ["TypeScript", "Frontend Engineering", "Git Version Control"],
+      summary: "Kompetensi rekayasa antarmuka web modern dengan arsitektur modular TypeScript, React ecosystem, dan integrasi API asinkron.",
+      skills: ["TypeScript", "Next.js", "React", "Git Version Control"],
       credentialUrl: "#",
       pdfUrl: "#",
       image: null,
+      featured: false,
+    },
+    {
+      id: "cert-4",
+      title: "[Computer Networking & Infrastructure Fundamentals]",
+      issuer: "[Lembaga Penerbit / Organisasi Placeholder]",
+      issueDate: "[Tanggal & Tahun Terbit]",
+      summary: "Pemahaman mendalam mengenai protokol TCP/IP, routing, switching, VLAN, DNS, serta troubleshooting jaringan komputer.",
+      skills: ["Networking", "TCP/IP", "DNS", "Routing & Switching"],
+      credentialUrl: "#",
+      pdfUrl: "#",
+      image: null,
+      featured: false,
     },
   ],
 
   techStack: [
-    { name: "Linux", category: "devops", iconType: "terminal", badge: "Core" },
-    { name: "Docker", category: "devops", iconType: "container", badge: "Core" },
-    { name: "Git", category: "tools", iconType: "git", badge: "Core" },
-    { name: "TypeScript", category: "languages", iconType: "ts", badge: "Frontend" },
-    { name: "JavaScript", category: "languages", iconType: "js", badge: "Frontend" },
+    { name: "Linux", category: "devops", iconType: "terminal", badge: "Core OS" },
+    { name: "Docker", category: "devops", iconType: "container", badge: "Container" },
+    { name: "Git", category: "tools", iconType: "git", badge: "Version Control" },
+    { name: "CI / CD", category: "devops", iconType: "workflow", badge: "Automation" },
+    { name: "Networking", category: "devops", iconType: "network", badge: "Infrastructure" },
+    { name: "TypeScript", category: "languages", iconType: "ts", badge: "Language" },
     { name: "Python", category: "languages", iconType: "python", badge: "Scripting" },
+    { name: "Bash", category: "languages", iconType: "terminal", badge: "Automation" },
     { name: "Next.js", category: "frontend", iconType: "next", badge: "Framework" },
     { name: "React", category: "frontend", iconType: "react", badge: "Library" },
     { name: "Tailwind CSS", category: "frontend", iconType: "tailwind", badge: "Styling" },
-    { name: "CI / CD", category: "devops", iconType: "workflow", badge: "Pipeline" },
-    { name: "Networking", category: "devops", iconType: "network", badge: "Infra" },
-    { name: "HTML5 / CSS3", category: "frontend", iconType: "web", badge: "Markup" },
+    { name: "Nginx", category: "devops", iconType: "server", badge: "Web Server" },
+  ],
+
+  toolsMarquee: {
+    row1: [
+      "Linux Debian/Ubuntu",
+      "Docker",
+      "Git & GitHub",
+      "Bash Scripting",
+      "Nginx",
+      "GitHub Actions",
+      "Kubernetes (Exploring)",
+      "TCP/IP Networking",
+    ],
+    row2: [
+      "TypeScript",
+      "Python",
+      "Next.js App Router",
+      "React",
+      "Tailwind CSS v4",
+      "Framer Motion",
+      "RESTful APIs",
+      "PostgreSQL",
+    ],
+  },
+
+  currentlyLearning: [
+    {
+      skill: "Kubernetes Orchestration & Helm Charts",
+      progress: 65,
+      note: "Eksplorasi pods, services, ingress, dan deployment manifest (contoh nilai progres).",
+    },
+    {
+      skill: "Terraform Infrastructure as Code (IaC)",
+      progress: 50,
+      note: "Penyusunan modul deklaratif untuk provisi resource cloud otomatis (contoh nilai progres).",
+    },
+    {
+      skill: "Prometheus & Grafana Monitoring",
+      progress: 58,
+      note: "Eksport metrik server dan pembuatan visualisasi dashboard alerting (contoh nilai progres).",
+    },
+  ],
+
+  learningRoadmap: [
+    {
+      phase: "Now",
+      timeframe: "Semester Ini",
+      focus: "Linux Mastery & Docker Fundamentals",
+      items: [
+        "Advanced Shell Scripting & Crontab Automation",
+        "Multi-stage Docker Builds & Volume Management",
+        "CI/CD Integration via GitHub Actions",
+      ],
+    },
+    {
+      phase: "Next",
+      timeframe: "Semester Depan",
+      focus: "Cloud Platforms & Infrastructure as Code",
+      items: [
+        "AWS / Google Cloud Foundations & IAM",
+        "Terraform Provising & Config Management",
+        "Reverse Proxy, SSL Automation, & Firewall Hardening",
+      ],
+    },
+    {
+      phase: "Later",
+      timeframe: "Persiapan Karir",
+      focus: "Production Kubernetes & Observability",
+      items: [
+        "Production-grade K8s Cluster Management",
+        "Prometheus, Grafana, & Distributed Tracing",
+        "DevOps / Site Reliability Engineering Roles",
+      ],
+    },
   ],
 
   futureTargets: [

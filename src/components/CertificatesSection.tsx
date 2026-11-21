@@ -1,116 +1,297 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Award, Eye, Download } from "lucide-react";
-import { portfolioData, CertificateItem } from "@/data/portfolioData";
+import { useState, useRef, useEffect } from "react";
+import { Award, Eye, Download, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
+import { portfolioData } from "@/data/portfolioData";
 import CertificateModal from "./CertificateModal";
+import Reveal from "./motion/Reveal";
+import TiltCard from "./motion/TiltCard";
 
 export default function CertificatesSection() {
   const { certificates } = portfolioData;
-  const [selectedCert, setSelectedCert] = useState<CertificateItem | null>(null);
+  const [selectedCertIndex, setSelectedCertIndex] = useState<number | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  const featuredCert = certificates.find((c) => c.featured) || certificates[0];
+  const carouselCerts = certificates;
+
+  const handleOpenModal = (index: number, btnElement?: HTMLButtonElement) => {
+    if (btnElement) triggerRef.current = btnElement;
+    setSelectedCertIndex(index);
+  };
+
+  const handleCloseModal = () => {
+    setSelectedCertIndex(null);
+    triggerRef.current?.focus();
+  };
+
+  const handleNext = () => {
+    if (selectedCertIndex !== null) {
+      setSelectedCertIndex((selectedCertIndex + 1) % certificates.length);
+    }
+  };
+
+  const handlePrev = () => {
+    if (selectedCertIndex !== null) {
+      setSelectedCertIndex(
+        (selectedCertIndex - 1 + certificates.length) % certificates.length
+      );
+    }
+  };
+
+  const scrollCarousel = (direction: number) => {
+    if (carouselRef.current) {
+      carouselRef.current.scrollBy({
+        left: direction * 360,
+        behavior: "smooth",
+      });
+    }
+  };
+
+  const updateProgress = () => {
+    if (!carouselRef.current) return;
+    const { scrollLeft, scrollWidth, clientWidth } = carouselRef.current;
+    const maxScroll = scrollWidth - clientWidth;
+    if (maxScroll <= 0) {
+      setScrollProgress(100);
+    } else {
+      setScrollProgress((scrollLeft / maxScroll) * 100);
+    }
+  };
+
+  useEffect(() => {
+    const el = carouselRef.current;
+    if (!el) return;
+    el.addEventListener("scroll", updateProgress, { passive: true });
+    updateProgress();
+    return () => el.removeEventListener("scroll", updateProgress);
+  }, []);
 
   return (
     <section
       id="certificates"
-      className="border-t border-[#D3CDC0] bg-[#F5F2EB] py-20 text-[#191C20] lg:py-24"
+      className="relative z-20 -mt-8 rounded-t-[36px] border-t border-border-light bg-ivory py-24 text-charcoal shadow-2xl"
     >
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-6">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="flex flex-col gap-2 max-w-prose"
-        >
-          <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#52565E]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#4F8CFF]" />
-            04 / Credentials
-          </span>
-          <h2 className="font-headline text-3xl font-bold tracking-tight text-[#191C20] sm:text-4xl lg:text-5xl">
-            Certificates &amp; Achievements
-          </h2>
-          <p className="font-body text-base text-[#52565E]">
-            Sertifikasi keahlian, lisensi profesional, dan pencapaian akademik terverifikasi.
-          </p>
-        </motion.div>
+      <div className="mx-auto max-w-[1200px] px-6">
+        {/* Section Label */}
+        <Reveal>
+          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-ink-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-orange" />
+            <span>04 / Credentials</span>
+          </div>
+        </Reveal>
 
-        {/* Certificate Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-          {certificates.map((cert) => (
-            <article
-              key={cert.id}
-              className="rounded-lg bg-[#EDE9DF] border border-[#D3CDC0] text-[#191C20] p-5 flex flex-col justify-between gap-5 h-full hover:border-[#4F8CFF] transition-colors"
-            >
-              <div className="flex flex-col gap-4">
-                {/* Thumbnail button */}
-                <button
-                  type="button"
-                  onClick={() => setSelectedCert(cert)}
-                  aria-label={`Preview sertifikat ${cert.title}`}
-                  className="group w-full aspect-[4/3] rounded bg-[#E4DFD3] border border-[#D3CDC0] flex flex-col items-center justify-center gap-2 p-4 hover:border-[#4F8CFF] transition-colors cursor-pointer text-center"
-                >
-                  <Award className="h-10 w-10 text-[#52565E] group-hover:text-[#4F8CFF] transition-colors stroke-[1.5]" />
-                  <span className="font-mono text-xs text-[#52565E]">
-                    Certificate Image Placeholder
+        {/* Section Headline */}
+        <Reveal delay={0.1}>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mt-3 mb-16">
+            <div>
+              <h2 className="text-section-title font-headline font-bold text-charcoal text-balance">
+                Verified <span className="font-serif italic font-normal text-orange">skills</span> &amp;{" "}
+                official <span className="font-serif italic font-normal text-orange">credentials</span>.
+              </h2>
+              <p className="font-body text-base text-ink-muted mt-2 max-w-xl">
+                Sertifikasi teknis yang memvalidasi kompetensi di bidang administrasi sistem, jaringan, dan cloud.
+              </p>
+            </div>
+
+            {/* Carousel Controls */}
+            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => scrollCarousel(-1)}
+                aria-label="Scroll certificates left"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-border-light bg-ivory-surface text-charcoal transition hover:border-orange hover:text-orange shadow-sm"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollCarousel(1)}
+                aria-label="Scroll certificates right"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-border-light bg-ivory-surface text-charcoal transition hover:border-orange hover:text-orange shadow-sm"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+        </Reveal>
+
+        {/* Part 1: Featured Certificate Spotlight */}
+        <Reveal delay={0.15}>
+          <div className="mb-14 rounded-3xl border border-orange/40 bg-ivory-surface p-6 sm:p-8 shadow-sm">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              {/* Thumbnail / Badge */}
+              <div className="lg:col-span-5 aspect-[16/10] rounded-2xl border border-border-light bg-ivory flex flex-col items-center justify-center gap-3 p-6 text-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-orange/15 text-orange">
+                  <Award className="h-8 w-8 stroke-[1.5]" />
+                </div>
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="font-mono text-xs uppercase tracking-wider text-orange font-semibold">
+                    FEATURED CREDENTIAL
                   </span>
-                </button>
-
-                <header className="flex flex-col gap-1">
-                  <span className="font-mono text-xs text-[#52565E]">
-                    {cert.issuer} • {cert.issueDate}
+                  <span className="font-body text-xs text-ink-muted">
+                    {featuredCert.issuer}
                   </span>
-                  <h3 className="font-headline text-base font-bold text-[#191C20]">
-                    {cert.title}
-                  </h3>
-                </header>
+                </div>
+              </div>
 
-                <p className="font-body text-xs text-[#52565E] leading-relaxed">
-                  {cert.summary}
+              {/* Info & CTAs */}
+              <div className="lg:col-span-7 flex flex-col gap-4">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-orange/10 px-3 py-1 font-mono text-xs font-semibold text-orange">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>Verified</span>
+                  </span>
+                  <span className="font-mono text-xs text-ink-muted">
+                    {featuredCert.issueDate}
+                  </span>
+                </div>
+
+                <h3 className="font-headline text-2xl sm:text-3xl font-bold text-charcoal">
+                  {featuredCert.title}
+                </h3>
+                <p className="font-body text-sm text-ink-muted leading-relaxed">
+                  {featuredCert.summary}
                 </p>
 
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  {cert.skills.map((s) => (
+                  {featuredCert.skills.map((s) => (
                     <span
                       key={s}
-                      className="px-2 py-0.5 rounded-sm bg-[#F5F2EB] border border-[#D3CDC0] font-mono text-[11px] text-[#52565E]"
+                      className="px-2.5 py-1 rounded-md bg-ivory border border-border-light font-mono text-xs text-charcoal"
                     >
                       {s}
                     </span>
                   ))}
                 </div>
-              </div>
 
-              {/* Card Footer Actions */}
-              <footer className="flex flex-wrap items-center gap-2.5 pt-4 border-t border-[#D3CDC0]">
-                <button
-                  type="button"
-                  onClick={() => setSelectedCert(cert)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#191C20] text-[#FFFFFF] text-xs font-medium hover:opacity-90 transition-opacity"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>View Certificate</span>
-                </button>
-                <a
-                  href={cert.pdfUrl || "#"}
-                  download
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded border border-[#D3CDC0] text-[#191C20] text-xs font-medium hover:border-[#4F8CFF] hover:text-[#4F8CFF] transition-colors"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Download PDF</span>
-                </a>
-              </footer>
-            </article>
+                <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-border-light">
+                  <button
+                    type="button"
+                    onClick={(e) => handleOpenModal(certificates.indexOf(featuredCert), e.currentTarget)}
+                    className="inline-flex items-center gap-2 rounded-full bg-orange px-5 py-2.5 font-body text-xs font-semibold text-charcoal hover:opacity-95 transition-all shadow-sm"
+                  >
+                    <Eye className="h-4 w-4" />
+                    <span>View Certificate</span>
+                  </button>
+
+                  <a
+                    href={featuredCert.pdfUrl || "#"}
+                    download
+                    className="inline-flex items-center gap-2 rounded-full border border-border-light bg-ivory px-5 py-2.5 font-body text-xs font-semibold text-charcoal hover:border-orange hover:text-orange transition-colors"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>Download PDF</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Reveal>
+
+        {/* Part 2: Draggable/Snap Carousel */}
+        <div
+          ref={carouselRef}
+          className="flex gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {carouselCerts.map((cert, idx) => (
+            <div
+              key={cert.id}
+              className="snap-start shrink-0 w-[300px] sm:w-[350px] flex flex-col"
+            >
+              <TiltCard className="h-full">
+                <article className="rounded-2xl bg-ivory-surface border border-border-light p-6 flex flex-col justify-between gap-6 h-full transition-colors hover:border-orange shadow-sm">
+                  <div className="flex flex-col gap-4">
+                    {/* Thumbnail preview button */}
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenModal(idx, e.currentTarget)}
+                      aria-label={`Preview credential ${cert.title}`}
+                      className="group w-full aspect-[16/10] rounded-xl bg-ivory border border-border-light flex flex-col items-center justify-center gap-2 p-4 hover:border-orange transition-colors cursor-pointer text-center"
+                    >
+                      <Award className="h-8 w-8 text-ink-muted group-hover:text-orange transition-colors stroke-[1.5]" />
+                      <span className="font-mono text-[11px] text-ink-muted">
+                        DOCUMENT PREVIEW
+                      </span>
+                    </button>
+
+                    <header className="flex flex-col gap-1">
+                      <span className="font-mono text-xs text-ink-muted">
+                        {cert.issuer} • {cert.issueDate}
+                      </span>
+                      <h4 className="font-headline text-base font-bold text-charcoal">
+                        {cert.title}
+                      </h4>
+                    </header>
+
+                    <p className="font-body text-xs text-ink-muted leading-relaxed line-clamp-3">
+                      {cert.summary}
+                    </p>
+
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {cert.skills.slice(0, 3).map((s) => (
+                        <span
+                          key={s}
+                          className="px-2 py-0.5 rounded-sm bg-ivory border border-border-light font-mono text-[10px] text-ink-muted"
+                        >
+                          {s}
+                        </span>
+                      ))}
+                      {cert.skills.length > 3 && (
+                        <span className="px-2 py-0.5 rounded-sm bg-ivory border border-border-light font-mono text-[10px] text-orange">
+                          +{cert.skills.length - 3}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <footer className="flex items-center justify-between pt-4 border-t border-border-light">
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenModal(idx, e.currentTarget)}
+                      className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-charcoal hover:text-orange transition-colors"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>Preview</span>
+                    </button>
+
+                    <a
+                      href={cert.pdfUrl || "#"}
+                      download
+                      className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted hover:text-orange transition-colors"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>PDF</span>
+                    </a>
+                  </footer>
+                </article>
+              </TiltCard>
+            </div>
           ))}
+        </div>
+
+        {/* Carousel Progress Bar */}
+        <div className="mt-4 flex items-center justify-center">
+          <div className="h-1 w-48 rounded-full bg-border-light overflow-hidden">
+            <div
+              className="h-full bg-orange transition-all duration-150"
+              style={{ width: `${Math.max(15, scrollProgress)}%` }}
+            />
+          </div>
         </div>
       </div>
 
-      {/* Lightbox Modal */}
-      <CertificateModal
-        certificate={selectedCert}
-        onClose={() => setSelectedCert(null)}
-      />
+      {/* Accessible Lightbox Modal */}
+      {selectedCertIndex !== null && (
+        <CertificateModal
+          certificate={certificates[selectedCertIndex]}
+          onClose={handleCloseModal}
+          onNext={handleNext}
+          onPrev={handlePrev}
+        />
+      )}
     </section>
   );
 }
