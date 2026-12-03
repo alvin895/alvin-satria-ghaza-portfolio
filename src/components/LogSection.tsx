@@ -104,32 +104,47 @@ function usePublicFileStatuses(paths: string[]) {
     if (pathsToCheck.length === 0) return;
 
     const controller = new AbortController();
-    const checkPath = async (path: string) => {
-      try {
-        const response = await fetch(path, {
-          method: "HEAD",
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (controller.signal.aborted) return;
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      const checkPath = async (path: string) => {
+        try {
+          const response = await fetch(path, {
+            method: "HEAD",
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          if (controller.signal.aborted) return;
 
-        if (!response.ok && response.status !== 404) {
-          console.error(`Could not check LOG asset "${path}": HTTP ${response.status}`);
+          if (!response.ok && response.status !== 404) {
+            console.error(`Could not check LOG asset "${path}": HTTP ${response.status}`);
+          }
+
+          setStatuses((current) => ({
+            ...current,
+            [path]: response.ok ? "available" : response.status === 404 ? "missing" : "error",
+          }));
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          console.error(`Could not check LOG asset "${path}".`, error);
+          setStatuses((current) => ({ ...current, [path]: "error" }));
         }
+      };
 
-        setStatuses((current) => ({
-          ...current,
-          [path]: response.ok ? "available" : response.status === 404 ? "missing" : "error",
-        }));
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        console.error(`Could not check LOG asset "${path}".`, error);
-        setStatuses((current) => ({ ...current, [path]: "error" }));
-      }
+      void Promise.all(pathsToCheck.map(checkPath));
     };
 
-    void Promise.all(pathsToCheck.map(checkPath));
-    return () => controller.abort();
+    if (document.documentElement.dataset.introReady === "true") {
+      start();
+    } else {
+      window.addEventListener("portfolio:intro-complete", start, { once: true });
+    }
+
+    return () => {
+      window.removeEventListener("portfolio:intro-complete", start);
+      controller.abort();
+    };
   }, [pathKey]);
 
   return statuses;

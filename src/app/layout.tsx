@@ -95,6 +95,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="bg-charcoal text-ivory font-body antialiased selection:bg-orange selection:text-charcoal min-h-screen">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{document.documentElement.dataset.introReady="false"}catch(e){}`,
+          }}
+        />
         <SmoothScroll />
         <CustomCursor />
         {children}

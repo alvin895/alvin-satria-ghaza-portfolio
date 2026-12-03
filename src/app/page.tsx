@@ -14,34 +14,36 @@ export default function Home() {
   return (
     <LanguageProvider>
     <div className="relative min-h-screen overflow-x-hidden bg-charcoal text-ivory film-grain">
-      <SkipLink />
-
       {/* Intro loading runs once per full page load */}
       <IntroLoader />
 
-      {/* Sticky Header & Navigation */}
-      <Navbar />
+      <div data-intro-content>
+        <SkipLink />
 
-      {/* Main Single-Page Sections */}
-      <main id="main-content">
-        {/* 1. Home / Hero (Dark) */}
-        <HeroSection />
+        {/* Sticky Header & Navigation */}
+        <Navbar />
 
-        {/* 2. About */}
-        <AboutSection />
+        {/* Main Single-Page Sections */}
+        <main id="main-content">
+          {/* 1. Home / Hero (Dark) */}
+          <HeroSection />
 
-        {/* 3. Journey */}
-        <EducationSection />
-        {/* 4. Developer Log */}
-        <LogSection />
-        {/* 5. Development Targets */}
-        <TargetSection />
-        {/* 6. Contact */}
-        <ContactSection />
-      </main>
+          {/* 2. About */}
+          <AboutSection />
 
-      {/* Precision Footer */}
-      <Footer />
+          {/* 3. Journey */}
+          <EducationSection />
+          {/* 4. Developer Log */}
+          <LogSection />
+          {/* 5. Development Targets */}
+          <TargetSection />
+          {/* 6. Contact */}
+          <ContactSection />
+        </main>
+
+        {/* Precision Footer */}
+        <Footer />
+      </div>
     </div>
     </LanguageProvider>
   );

@@ -170,11 +170,19 @@ export default function CustomCursor() {
       else stopTracking();
     };
 
-    startTracking();
+    const startWhenReady = () => {
+      if (!finePointer.matches) return;
+      startTracking();
+    };
+
     finePointer.addEventListener("change", onPointerCapabilityChange);
     reducedMotion.addEventListener("change", onReducedMotionChange);
 
+    if (document.documentElement.dataset.introReady === "true") startWhenReady();
+    else window.addEventListener("portfolio:intro-complete", startWhenReady, { once: true });
+
     return () => {
+      window.removeEventListener("portfolio:intro-complete", startWhenReady);
       finePointer.removeEventListener("change", onPointerCapabilityChange);
       reducedMotion.removeEventListener("change", onReducedMotionChange);
       stopTracking();

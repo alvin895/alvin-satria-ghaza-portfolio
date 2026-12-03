@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { heroPhotos } from "@/data/portfolioData";
 import { EASING } from "@/lib/motion";
@@ -39,12 +39,14 @@ function SignatureMark({ reducedMotion, label }: { reducedMotion: boolean; label
     <motion.div
       role="img"
       aria-label={label}
-      initial={{ filter: "drop-shadow(0 0 0px rgba(229,72,77,0))" }}
-      animate={{ filter: "drop-shadow(0 0 12px rgba(229,72,77,0.42))" }}
-      transition={{ delay: reducedMotion ? 0 : 0.95, duration: reducedMotion ? 0 : 0.55 }}
       className="flex h-[92px] w-32 items-center justify-center sm:h-28 sm:w-40"
     >
-      <svg viewBox="0 0 120 90" className="h-full w-full overflow-visible" fill="none">
+      <svg
+        viewBox="0 0 120 90"
+        className="h-full w-full overflow-visible"
+        fill="none"
+        style={{ filter: "drop-shadow(0 0 12px rgba(229,72,77,0.42))" }}
+      >
         <motion.path
           d="M12 72C22 56 38 24 49 12C52 9 55 15 58 24C64 42 71 65 77 73C80 78 83 72 87 62C92 48 98 31 94 27C90 23 84 29 81 38C77 50 84 56 93 51C101 47 106 37 110 26"
           stroke="#E5484D"
@@ -90,10 +92,12 @@ function SignatureMark({ reducedMotion, label }: { reducedMotion: boolean; label
 
 export default function IntroLoader() {
   const { t } = useLanguage();
-  const [progress, setProgress] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
-  const [shouldRender, setShouldRender] = useState(false);
+  const [shouldRender, setShouldRender] = useState(true);
   const [shouldReduceMotion, setShouldReduceMotion] = useState(false);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const progressLabelRef = useRef<HTMLSpanElement>(null);
+  const progressTrackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const reducedMotion = window.matchMedia(
@@ -122,10 +126,17 @@ export default function IntroLoader() {
       pageLoad,
     ]);
 
-    const renderTimer = window.setTimeout(() => {
-      setShouldReduceMotion(reducedMotion);
-      setShouldRender(true);
-    }, 0);
+    setShouldReduceMotion(reducedMotion);
+
+    const renderProgress = (nextProgress: number) => {
+      if (!progressBarRef.current) return;
+      progressBarRef.current.style.transform = `scaleX(${nextProgress / 100})`;
+      if (progressLabelRef.current) progressLabelRef.current.textContent = `${nextProgress}%`;
+      if (progressTrackRef.current) {
+        progressTrackRef.current.setAttribute("aria-valuenow", String(nextProgress));
+      }
+    };
+    renderProgress(0);
 
     const progressInterval = window.setInterval(() => {
       const elapsedProgress = Math.min(
@@ -139,7 +150,7 @@ export default function IntroLoader() {
         target,
         currentProgress + Math.max(1, Math.ceil((target - currentProgress) * 0.14))
       );
-      setProgress(currentProgress);
+      renderProgress(currentProgress);
 
       if (currentProgress === 100) {
         window.clearInterval(progressInterval);
@@ -147,7 +158,7 @@ export default function IntroLoader() {
           if (active) setIsFinished(true);
         }, 100);
       }
-    }, 32);
+    }, 50);
 
     const minDurationTimer = window.setTimeout(() => {
       void resourcesReady.then(() => {
@@ -164,7 +175,6 @@ export default function IntroLoader() {
     return () => {
       active = false;
       if (loadListener) window.removeEventListener("load", loadListener);
-      window.clearTimeout(renderTimer);
       window.clearInterval(progressInterval);
       window.clearTimeout(minDurationTimer);
       window.clearTimeout(maxDurationTimer);
@@ -173,8 +183,15 @@ export default function IntroLoader() {
   }, []);
 
   useEffect(() => {
-    if (isFinished) window.dispatchEvent(new Event("portfolio:intro-complete"));
+    if (!isFinished) {
+      document.documentElement.dataset.introReady = "false";
+    }
   }, [isFinished]);
+
+  const handleExitComplete = () => {
+    document.documentElement.dataset.introReady = "true";
+    window.dispatchEvent(new Event("portfolio:intro-complete"));
+  };
 
   return (
     <>
@@ -184,7 +201,7 @@ export default function IntroLoader() {
         data-intro-loader-gate
         data-ready={isFinished ? "true" : "false"}
       />
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={handleExitComplete}>
         {shouldRender && !isFinished && (
           <motion.div
             key="intro-curtain"
@@ -205,62 +222,37 @@ export default function IntroLoader() {
             <div className="flex w-full max-w-sm flex-col items-center gap-4 text-center">
               <SignatureMark reducedMotion={shouldReduceMotion} label={t.intro.signature} />
 
-              <motion.div
-                initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  delay: shouldReduceMotion ? 0 : 0.55,
-                  duration: shouldReduceMotion ? 0 : 0.5,
-                  ease: EASING,
-                }}
-                className="flex flex-col items-center gap-2 pt-2"
-              >
-                <motion.span
-                  initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    delay: shouldReduceMotion ? 0 : 0.2,
-                    duration: shouldReduceMotion ? 0 : 0.4,
-                    ease: EASING,
-                  }}
-                  className="font-body text-sm text-ivory/70"
-                >
+              <div className="flex flex-col items-center gap-2 pt-2">
+                <span className="font-body text-sm text-ivory/70">
                   {t.intro.welcome}
-                </motion.span>
-              </motion.div>
+                </span>
+              </div>
 
-              <motion.div
-                initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  delay: shouldReduceMotion ? 0 : 0.45,
-                  duration: shouldReduceMotion ? 0 : 0.35,
-                  ease: EASING,
-                }}
-                className="flex flex-col items-center gap-3 pt-1"
-              >
+              <div className="flex flex-col items-center gap-3 pt-1">
                 <div
+                  ref={progressTrackRef}
                   role="progressbar"
                   aria-label={t.intro.progress}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-valuenow={progress}
+                  aria-valuenow={0}
                   className="h-1 w-52 overflow-hidden rounded-full bg-surface-raised"
                 >
                   <div
-                    className={`h-full bg-[#E5484D] ${
+                    ref={progressBarRef}
+                    className={`h-full origin-left bg-[#E5484D] ${
                       shouldReduceMotion
                         ? ""
-                        : "transition-[width] duration-75 ease-out"
+                        : "transition-transform duration-75 ease-out"
                     }`}
-                    style={{ width: `${progress}%` }}
+                    style={{ transform: "scaleX(0)" }}
                   />
                 </div>
 
-                <span className="font-mono text-xs font-semibold tabular-nums text-[#E5484D]">
-                  {progress}%
+                <span ref={progressLabelRef} className="font-mono text-xs font-semibold tabular-nums text-[#E5484D]">
+                  0%
                 </span>
-              </motion.div>
+              </div>
             </div>
           </motion.div>
         )}

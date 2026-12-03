@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { useReducedMotion } from "framer-motion";
 import { Repeat2 } from "lucide-react";
 import type { EducationStage } from "@/data/portfolioData";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -19,6 +19,18 @@ export default function EducationPhotoSwitch({
   const [activePhoto, setActivePhoto] = useState(0);
   const photoNumber = String(activePhoto + 1).padStart(2, "0");
 
+  useEffect(() => {
+    stage.photos.forEach((src) => {
+      const image = new window.Image();
+      image.decoding = "async";
+      image.src = src;
+      if (image.complete) return;
+      if (typeof image.decode === "function") {
+        void image.decode().catch(() => undefined);
+      }
+    });
+  }, [stage.photos]);
+
   return (
     <button
       type="button"
@@ -26,31 +38,30 @@ export default function EducationPhotoSwitch({
       aria-label={`${t.journey.gallery.switchPhoto}: ${stage.institution}, ${photoNumber} / 02`}
       className="group relative block aspect-[16/9] w-full overflow-hidden border-b border-border-dark bg-[#10141D] text-start focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#E5484D]"
     >
-      <AnimatePresence initial={false} mode="wait">
-        <motion.div
-          key={stage.photos[activePhoto]}
-          initial={
-            shouldReduceMotion
-              ? false
-              : { opacity: 0, x: 8, scale: 0.99, rotate: 0.4 }
-          }
-          animate={{ opacity: 1, x: 0, scale: 1, rotate: 0 }}
-          exit={
-            shouldReduceMotion
-              ? undefined
-              : { opacity: 0, x: -8, scale: 0.99, rotate: -0.4 }
-          }
-          transition={{ duration: shouldReduceMotion ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0"
-        >
-          <JourneyImage
-            src={stage.photos[activePhoto]}
-            alt={`${stage.institution} — ${photoNumber} / 02`}
-            sizes="(max-width: 768px) 90vw, 560px"
-            fit="adaptive"
-          />
-        </motion.div>
-      </AnimatePresence>
+      {stage.photos.map((src, index) => {
+        const isActive = index === activePhoto;
+        return (
+          <div
+            key={src}
+            aria-hidden={!isActive}
+            className="absolute inset-0"
+            style={{
+              opacity: isActive ? 1 : 0,
+              transition: shouldReduceMotion ? "none" : "opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+              willChange: shouldReduceMotion ? undefined : "opacity",
+              pointerEvents: isActive ? "auto" : "none",
+            }}
+          >
+            <JourneyImage
+              src={src}
+              alt={`${stage.institution} — ${String(index + 1).padStart(2, "0")} / 02`}
+              sizes="(max-width: 768px) 90vw, 560px"
+              fit="adaptive"
+              loading="eager"
+            />
+          </div>
+        );
+      })}
 
       <span className="absolute end-3 top-3 rounded-full border border-white/15 bg-[#08090D]/75 px-2.5 py-1 font-mono text-[10px] text-ivory backdrop-blur-sm">
         {photoNumber} / 02

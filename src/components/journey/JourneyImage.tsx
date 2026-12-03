@@ -13,6 +13,7 @@ interface JourneyImageProps {
   alt: string;
   sizes?: string;
   fit?: JourneyImageFit;
+  loading?: "lazy" | "eager";
 }
 
 export default function JourneyImage({
@@ -20,6 +21,7 @@ export default function JourneyImage({
   alt,
   sizes = "(max-width: 768px) 80vw, 560px",
   fit = "contain",
+  loading = "lazy",
 }: JourneyImageProps) {
   const { t } = useLanguage();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -84,7 +86,8 @@ export default function JourneyImage({
         onError={() => setFailedSrc(src)}
         className="scale-125 object-cover object-center opacity-100 pointer-events-none"
         style={{ filter: "blur(20px)" }}
-        loading="eager"
+        loading={loading}
+        decoding="async"
       />
       <span
         aria-hidden="true"
@@ -96,7 +99,8 @@ export default function JourneyImage({
         fill
         sizes={sizes}
         unoptimized
-        loading="eager"
+        loading={loading}
+        decoding="async"
         onLoad={handleLoad}
         onError={() => setFailedSrc(src)}
         ref={imageRef}

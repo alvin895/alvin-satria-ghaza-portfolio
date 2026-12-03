@@ -728,6 +728,11 @@ header :focus-visible {
   border-top-right-radius: 32px;
 }
 
+html[data-intro-ready="false"] [data-intro-content] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
