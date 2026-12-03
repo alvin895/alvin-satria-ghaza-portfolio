@@ -1,11 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import {
+  Anton,
   Red_Hat_Text,
   Instrument_Sans,
   Source_Code_Pro,
   Instrument_Serif,
 } from "next/font/google";
+import CustomCursor from "@/components/CustomCursor";
+import SmoothScroll from "@/components/SmoothScroll";
 import "./globals.css";
+
+const anton = Anton({
+  variable: "--font-anton",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+});
 
 const redHatText = Red_Hat_Text({
   variable: "--font-red-hat-text",
@@ -80,10 +90,13 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="id"
-      className={`${redHatText.variable} ${instrumentSerif.variable} ${instrumentSans.variable} ${sourceCodePro.variable} scroll-smooth`}
+      lang="en"
+      className={`${anton.variable} ${redHatText.variable} ${instrumentSerif.variable} ${instrumentSans.variable} ${sourceCodePro.variable}`}
+      suppressHydrationWarning
     >
       <body className="bg-charcoal text-ivory font-body antialiased selection:bg-orange selection:text-charcoal min-h-screen">
+        <SmoothScroll />
+        <CustomCursor />
         {children}
       </body>
     </html>

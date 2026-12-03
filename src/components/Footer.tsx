@@ -1,20 +1,20 @@
 "use client";
 
 import { ArrowUp } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function Footer() {
+  const { t } = useLanguage();
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const navLinks = [
-    { label: "Home", href: "#home" },
-    { label: "About", href: "#about" },
-    { label: "Journey", href: "#education" },
-    { label: "Certificates", href: "#certificates" },
-    { label: "Skills", href: "#skills" },
-    { label: "Projects", href: "#projects" },
-    { label: "Contact", href: "#contact" },
+    { label: t.nav.about, href: "#about" },
+    { label: t.nav.journey, href: "#journey" },
+    { label: t.nav.log, href: "#log" },
+    { label: t.nav.target, href: "#target" },
+    { label: t.nav.contact, href: "#contact" },
   ];
 
   return (
@@ -25,6 +25,7 @@ export default function Footer() {
           {/* Logo Monogram */}
           <a
             href="#home"
+            aria-label={t.common.homeLink}
             className="flex items-center gap-1 font-headline text-xl font-bold tracking-tight text-ivory hover:text-orange transition-colors"
           >
             <span>A</span>
@@ -48,10 +49,10 @@ export default function Footer() {
           <button
             type="button"
             onClick={scrollToTop}
-            aria-label="Back to top"
+            aria-label={t.common.backToTop}
             className="group flex items-center gap-2 rounded-full border border-border-dark bg-surface px-4 py-2 font-mono text-xs text-ivory hover:border-orange hover:text-orange transition-all hover:-translate-y-0.5"
           >
-            <span>Top</span>
+            <span>{t.footer.top}</span>
             <ArrowUp className="h-3.5 w-3.5 text-orange group-hover:-translate-y-0.5 transition-transform" />
           </button>
         </div>
@@ -59,9 +60,10 @@ export default function Footer() {
         {/* Center: Large Low-Opacity Outlined Wordmark */}
         <div
           aria-hidden="true"
-          className="select-none text-center font-headline font-black tracking-tighter uppercase text-4xl sm:text-6xl md:text-8xl opacity-[0.06] pointer-events-none"
+          data-text="ALVIN SATRIA GHAZA"
+          className="led-wordmark relative select-none text-center font-headline font-black tracking-tighter uppercase text-4xl sm:text-6xl md:text-8xl pointer-events-none"
           style={{
-            WebkitTextStroke: "1px rgba(245, 242, 235, 0.4)",
+            WebkitTextStroke: "1px rgba(245, 242, 235, 0.12)",
             color: "transparent",
           }}
         >
@@ -70,8 +72,8 @@ export default function Footer() {
 
         {/* Bottom: Legal & Academic Info */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs text-ivory-muted/70 text-center sm:text-left">
-          <p>© {new Date().getFullYear()} Alvin Satria Ghaza. All rights reserved.</p>
-          <p>D3 Teknik Komputer • Jurusan Teknologi Informasi • Politeknik Negeri Padang</p>
+          <p>© {new Date().getFullYear()} Alvin Satria Ghaza. {t.footer.copyright}</p>
+          <p>{t.footer.program}</p>
         </div>
       </div>
     </footer>

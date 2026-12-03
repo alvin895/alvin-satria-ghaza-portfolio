@@ -1,217 +1,393 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import emailjs, { EmailJSResponseStatus } from "@emailjs/browser";
 import {
   Mail,
   Send,
   Copy,
   Check,
   ArrowUpRight,
+  GitBranch,
+  MessageCircle,
+  MapPin,
+  GraduationCap,
 } from "lucide-react";
 import { portfolioData } from "@/data/portfolioData";
 import Reveal from "./motion/Reveal";
 import MagneticButton from "./motion/MagneticButton";
+import { useLanguage } from "@/i18n/LanguageProvider";
+
+const CONTACT_EMAIL = "alvinsatriaghaza@gmail.com";
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAILJS_SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID ?? "";
+const EMAILJS_TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID ?? "";
+const EMAILJS_PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY ?? "";
+const EMAILJS_CONFIG_READY = Boolean(
+  EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY,
+);
+
+type FormField = "name" | "email" | "subject" | "message";
+
+function describeEmailJSError(error: unknown): string {
+  const status =
+    error instanceof EmailJSResponseStatus
+      ? error.status
+      : typeof (error as { status?: unknown })?.status === "number"
+        ? (error as { status: number }).status
+        : 0;
+  const text =
+    error instanceof EmailJSResponseStatus
+      ? error.text
+      : typeof (error as { text?: unknown })?.text === "string"
+        ? (error as { text: string }).text
+        : "Network Error";
+
+  console.error("[Contact] EmailJS send failed", {
+    status,
+    text: text.slice(0, 200),
+    serviceId: EMAILJS_SERVICE_ID,
+    templateId: EMAILJS_TEMPLATE_ID,
+  });
+
+  if (status === 429) return "Too many attempts. Please wait a moment and try again.";
+  if (status === 403) return "This domain is not authorized in EmailJS.";
+  if (status === 400) return "EmailJS rejected the request. Check the Template ID and template variables.";
+  if (status === 404) return "EmailJS service or template was not found.";
+  if (status === 0) return "Network error while contacting EmailJS.";
+  return "EmailJS rejected the request.";
+}
+
+interface ContactLinkProps {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  href?: string;
+  external?: boolean;
+  action?: ReactNode;
+}
+
+function ContactLink({ icon, label, value, href, external, action }: ContactLinkProps) {
+  const content = (
+    <>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5484D]/20 bg-[#E5484D]/10 text-[#E5484D] transition-all duration-300 group-hover:border-[#E5484D]/50 group-hover:bg-[#E5484D]/20">
+        {icon}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-mono text-[10px] uppercase tracking-widest text-ivory-muted">
+          {label}
+        </span>
+        <span className="break-all font-body text-sm text-ivory sm:text-base">
+          {value}
+        </span>
+      </span>
+      {action}
+      {href ? (
+        <ArrowUpRight className="h-4 w-4 shrink-0 text-ivory-muted transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#E5484D]" />
+      ) : null}
+    </>
+  );
+
+  const className =
+    "group flex items-center gap-3 rounded-2xl border border-border-dark bg-surface/60 p-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#E5484D]/50 hover:shadow-[0_10px_30px_rgba(229,72,77,0.10)]";
+
+  if (!href) return <div className={className}>{content}</div>;
+  if (external) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+        {content}
+      </a>
+    );
+  }
+  return (
+    <a href={href} className={className}>
+      {content}
+    </a>
+  );
+}
 
 export default function ContactSection() {
   const { socialLinks } = portfolioData;
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
-  const [formSubmitted, setFormSubmitted] = useState(false);
-  const [formError, setFormError] = useState("");
-  const [formData, setFormData] = useState({ name: "", email: "", message: "" });
+  const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
+  const [formError, setFormError] = useState<"" | "missing" | "email">("");
+  const [isSending, setIsSending] = useState(false);
+  const [sendStatus, setSendStatus] = useState<"" | "success" | "failed" | "notConfigured">("");
+  const [sendDiagnostic, setSendDiagnostic] = useState("");
+
+  const emailValid = EMAIL_PATTERN.test(formData.email.trim());
+  const isFormValid = Boolean(
+    formData.name.trim() && emailValid && formData.subject.trim() && formData.message.trim(),
+  );
 
   const handleCopyEmail = () => {
-    navigator.clipboard.writeText(socialLinks.email);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2400);
+    if (!navigator.clipboard?.writeText) return;
+    void navigator.clipboard.writeText(CONTACT_EMAIL).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2400);
+    });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) {
-      setFormError("Harap lengkapi semua bidang.");
+  const updateField = (field: FormField, value: string) => {
+    setFormData((current) => ({ ...current, [field]: value }));
+    setFormError("");
+    setSendStatus("");
+    setSendDiagnostic("");
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isSending) return;
+
+    if (!formData.name.trim() || !formData.subject.trim() || !formData.message.trim()) {
+      setFormError("missing");
       return;
     }
+    if (!emailValid) {
+      setFormError("email");
+      return;
+    }
+
     setFormError("");
-    setFormSubmitted(true);
-    setFormData({ name: "", email: "", message: "" });
-    setTimeout(() => {
-      setFormSubmitted(false);
-    }, 6000);
+    setSendStatus("");
+    setSendDiagnostic("");
+
+    if (!EMAILJS_CONFIG_READY) {
+      setSendStatus("notConfigured");
+      return;
+    }
+
+    setIsSending(true);
+    try {
+      await emailjs.send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_TEMPLATE_ID,
+        {
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          title: formData.subject.trim(),
+          message: formData.message.trim(),
+        },
+        {
+          publicKey: EMAILJS_PUBLIC_KEY,
+          limitRate: { id: "portfolio-contact", throttle: 5000 },
+        },
+      );
+      setFormData({ name: "", email: "", subject: "", message: "" });
+      setSendStatus("success");
+    } catch (error) {
+      setSendDiagnostic(describeEmailJSError(error));
+      setSendStatus("failed");
+    } finally {
+      setIsSending(false);
+    }
   };
 
-  const socialRows = [
-    { label: "WhatsApp", url: socialLinks.whatsapp, handle: "+62 8xx-xxxx-xxxx" },
-    { label: "Telegram", url: socialLinks.telegram, handle: "@alvinsatriaghaza" },
-    { label: "GitHub", url: socialLinks.github, handle: "github.com/alvinghaza" },
-    { label: "LinkedIn", url: socialLinks.linkedin, handle: "linkedin.com/in/alvinsatriaghaza" },
-    { label: "Instagram", url: socialLinks.instagram, handle: "@alvinsatriaghaza" },
-  ];
+  const emailCopyAction = (
+    <button
+      type="button"
+      onClick={handleCopyEmail}
+      aria-label={`${t.contact.copy} ${CONTACT_EMAIL}`}
+      className="flex shrink-0 items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1 font-mono text-[10px] text-ivory transition-all duration-300 hover:border hover:border-[#E5484D]/50 hover:text-[#E5484D]"
+    >
+      {copied ? <Check className="h-3.5 w-3.5 text-[#E5484D]" /> : <Copy className="h-3.5 w-3.5" />}
+      <span>{copied ? t.contact.copied : t.contact.copy}</span>
+    </button>
+  );
 
   return (
     <section
       id="contact"
-      className="relative z-20 -mt-8 rounded-t-[36px] border-t border-border-dark bg-charcoal py-24 text-ivory shadow-2xl"
+      className="relative z-20 scroll-mt-16 bg-charcoal pt-20 pb-24 text-ivory"
     >
       <div className="mx-auto max-w-[1200px] px-6">
         {/* Section Label */}
         <Reveal>
           <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-ivory-muted">
             <span className="h-1.5 w-1.5 rounded-full bg-orange" />
-            <span>07 / Contact &amp; Inquiries</span>
+            <span>{t.contact.label}</span>
           </div>
         </Reveal>
 
         {/* Giant Headline with Orange Serif-Italic Words */}
         <Reveal delay={0.1}>
           <h2 className="text-section-title font-headline font-bold text-ivory mt-3 mb-8 text-balance">
-            Let&apos;s <span className="font-serif italic font-normal text-orange">build</span> something{" "}
-            <span className="font-serif italic font-normal text-orange">reliable</span> together.
+            {t.contact.title}
           </h2>
         </Reveal>
 
-        {/* Large Email Pill with Copy-to-Clipboard */}
-        <Reveal delay={0.15}>
-          <div className="mb-14 flex flex-wrap items-center gap-4">
-            <div className="inline-flex items-center gap-3 rounded-full border border-border-dark bg-surface px-5 py-3 shadow-md">
-              <Mail className="h-5 w-5 text-orange" />
-              <span className="font-mono text-sm sm:text-base text-ivory font-medium">
-                {socialLinks.email}
-              </span>
-              <button
-                type="button"
-                onClick={handleCopyEmail}
-                aria-label="Copy email address"
-                className="flex items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1 font-mono text-xs text-ivory transition hover:border hover:border-orange hover:text-orange"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-orange" />
-                    <span className="text-orange font-semibold">Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5 text-ivory-muted" />
-                    <span>Copy</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </Reveal>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+          {/* Left: Contact Information */}
+          <div className="flex flex-col gap-5 lg:col-span-5">
+            <Reveal>
+              <div className="flex flex-col gap-2">
+                <h3 className="font-headline text-xl font-bold text-ivory">
+                  {t.contact.direct}
+                </h3>
+                <p className="font-body text-xs leading-relaxed text-ivory-muted sm:text-sm">
+                  {t.contact.intro}
+                </p>
+              </div>
+            </Reveal>
 
-        {/* Content Split: Social Channels on Left + Working Form on Right */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          {/* Left: Social Channels List */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-6">
-            <div className="flex flex-col gap-4">
-              <h3 className="font-headline text-xl font-bold text-ivory">
-                Direct Communication Channels
-              </h3>
-              <p className="font-body text-xs sm:text-sm text-ivory-muted leading-relaxed">
-                Tersedia untuk peluang magang, proyek rekayasa sistem, atau diskusi seputar infrastruktur Linux dan cloud.
-              </p>
-            </div>
+            <Reveal delay={0.1} className="flex flex-col gap-2.5">
+              <ContactLink
+                icon={<Mail className="h-5 w-5" />}
+                label={t.contact.email}
+                value={CONTACT_EMAIL}
+                href={`mailto:${CONTACT_EMAIL}`}
+                action={emailCopyAction}
+              />
+              <ContactLink
+                icon={<MessageCircle className="h-5 w-5" />}
+                label={t.contact.whatsappLabel}
+                value={socialLinks.whatsappDisplay}
+                href={socialLinks.whatsapp}
+                external
+              />
+              <ContactLink
+                icon={<GitBranch className="h-5 w-5" />}
+                label={t.contact.githubLabel}
+                value="github.com/alvin895"
+                href={socialLinks.github}
+                external
+              />
+              <ContactLink
+                icon={<MapPin className="h-5 w-5" />}
+                label={t.contact.locationLabel}
+                value={t.contact.location}
+              />
+            </Reveal>
 
-            <div className="flex flex-col divide-y divide-border-dark border-y border-border-dark">
-              {socialRows.map((row) => (
-                <a
-                  key={row.label}
-                  href={row.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center justify-between py-4 text-ivory transition-colors hover:text-orange"
-                >
-                  <div className="flex flex-col">
-                    <span className="font-headline text-sm font-semibold group-hover:translate-x-1 transition-transform">
-                      {row.label}
-                    </span>
-                    <span className="font-mono text-xs text-ivory-muted">
-                      {row.handle}
-                    </span>
-                  </div>
-                  <ArrowUpRight className="h-4 w-4 text-ivory-muted group-hover:text-orange group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-                </a>
-              ))}
-            </div>
-
-            <div className="rounded-2xl border border-border-dark bg-surface p-4 font-mono text-[11px] text-ivory-muted">
-              Lokasi Kerja: Padang, Indonesia (Terbuka untuk Onsite / Remote)
-            </div>
+            <Reveal delay={0.16}>
+              <div className="flex items-start gap-3 rounded-2xl border border-[#E5484D]/20 bg-[#E5484D]/[0.06] p-3.5">
+                <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-[#E5484D]" />
+                <p className="font-body text-xs leading-relaxed text-ivory-muted sm:text-sm">
+                  {t.contact.studentContext}
+                </p>
+              </div>
+            </Reveal>
           </div>
 
-          {/* Right: Interactive Contact Form */}
+          {/* Right: Send a Message */}
           <div className="lg:col-span-7">
-            <Reveal delay={0.25}>
+            <Reveal delay={0.25} scale>
               <form
                 onSubmit={handleSubmit}
-                className="flex flex-col gap-5 rounded-3xl border border-border-dark bg-surface p-6 sm:p-8 shadow-xl"
+                noValidate
+                className="flex flex-col gap-3.5 rounded-3xl border border-border-dark bg-surface p-5 shadow-xl sm:p-6"
               >
-                <div className="flex flex-col gap-1 mb-2">
-                  <h3 className="font-headline text-lg sm:text-xl font-bold text-ivory">
-                    Kirim Pesan Langsung
+                <div className="flex flex-col gap-1">
+                  <h3 className="font-headline text-base font-bold text-ivory sm:text-lg">
+                    {t.contact.form}
                   </h3>
                   <span className="font-mono text-xs text-ivory-muted">
-                    Formulir interaktif dengan validasi (demo mode)
+                    {t.contact.demo}
                   </span>
                 </div>
 
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-mono text-xs text-ivory">Nama Lengkap</span>
+                <label className="flex flex-col gap-1">
+                  <span className="font-mono text-xs text-ivory">{t.contact.name}</span>
                   <input
                     type="text"
                     required
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Nama Anda"
-                    className="w-full rounded-xl border border-border-dark bg-charcoal px-4 py-3 font-body text-sm text-ivory placeholder:text-ivory-muted/40 focus:border-orange focus:outline-none transition-colors"
+                    onChange={(event) => updateField("name", event.target.value)}
+                    placeholder={t.contact.namePlaceholder}
+                    className="w-full rounded-xl border border-border-dark bg-charcoal px-4 py-2.5 font-body text-sm text-ivory placeholder:text-ivory-muted/40 transition-colors focus:border-[#E5484D] focus:outline-none focus:ring-2 focus:ring-[#E5484D]/30"
                   />
                 </label>
 
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-mono text-xs text-ivory">Email Aktif</span>
+                <label className="flex flex-col gap-1">
+                  <span className="font-mono text-xs text-ivory">{t.contact.email}</span>
                   <input
                     type="email"
                     required
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="email.anda@domain.com"
-                    className="w-full rounded-xl border border-border-dark bg-charcoal px-4 py-3 font-body text-sm text-ivory placeholder:text-ivory-muted/40 focus:border-orange focus:outline-none transition-colors"
+                    onChange={(event) => updateField("email", event.target.value)}
+                    placeholder={t.contact.emailPlaceholderInput}
+                    aria-invalid={formError === "email"}
+                    className="w-full rounded-xl border border-border-dark bg-charcoal px-4 py-2.5 font-body text-sm text-ivory placeholder:text-ivory-muted/40 transition-colors focus:border-[#E5484D] focus:outline-none focus:ring-2 focus:ring-[#E5484D]/30"
                   />
                 </label>
 
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-mono text-xs text-ivory">Isi Pesan</span>
+                <label className="flex flex-col gap-1">
+                  <span className="font-mono text-xs text-ivory">{t.contact.subject}</span>
+                  <input
+                    type="text"
+                    required
+                    value={formData.subject}
+                    onChange={(event) => updateField("subject", event.target.value)}
+                    placeholder={t.contact.subjectPlaceholder}
+                    className="w-full rounded-xl border border-border-dark bg-charcoal px-4 py-2.5 font-body text-sm text-ivory placeholder:text-ivory-muted/40 transition-colors focus:border-[#E5484D] focus:outline-none focus:ring-2 focus:ring-[#E5484D]/30"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-mono text-xs text-ivory">{t.contact.message}</span>
                   <textarea
-                    rows={4}
+                    rows={3}
                     required
                     value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    placeholder="Tuliskan pesan atau ajakan kolaborasi teknis..."
-                    className="w-full rounded-xl border border-border-dark bg-charcoal px-4 py-3 font-body text-sm text-ivory placeholder:text-ivory-muted/40 focus:border-orange focus:outline-none transition-colors resize-none"
+                    onChange={(event) => updateField("message", event.target.value)}
+                    placeholder={t.contact.messagePlaceholder}
+                    className="w-full resize-none rounded-xl border border-border-dark bg-charcoal px-4 py-2.5 font-body text-sm text-ivory placeholder:text-ivory-muted/40 transition-colors focus:border-[#E5484D] focus:outline-none focus:ring-2 focus:ring-[#E5484D]/30"
                   />
                 </label>
 
                 {formError && (
-                  <p className="font-mono text-xs text-orange">{formError}</p>
+                  <p role="alert" className="font-mono text-xs text-orange">
+                    {formError === "missing" ? t.contact.error : t.contact.emailInvalid}
+                  </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-                  <MagneticButton>
-                    <button
-                      type="submit"
-                      className="inline-flex items-center justify-center gap-2 rounded-full bg-orange px-8 py-3.5 font-body text-sm font-semibold text-charcoal shadow-sm transition-all hover:opacity-95 hover:scale-[1.02] active:scale-[0.98] hover-glow cursor-pointer"
-                    >
-                      <Send className="h-4 w-4" />
-                      <span>Send Message</span>
-                    </button>
-                  </MagneticButton>
+                <div className="flex flex-col gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <MagneticButton>
+                      <button
+                        type="submit"
+                        disabled={!isFormValid || isSending}
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#E5484D] px-7 py-3 font-body text-sm font-semibold text-[#101216] shadow-[0_4px_20px_rgba(229,72,77,0.25)] transition-all duration-300 hover:bg-[#FF6B73] hover:shadow-[0_8px_32px_rgba(229,72,77,0.42)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+                      >
+                        <Send className="h-4 w-4" />
+                        <span>{isSending ? t.contact.sending : t.contact.send}</span>
+                      </button>
+                    </MagneticButton>
 
-                  {formSubmitted && (
-                    <div className="inline-flex items-center gap-2 font-mono text-xs text-orange bg-orange/10 px-3 py-1.5 rounded-full">
-                      <Check className="h-3.5 w-3.5" />
-                      <span>Pesan demo berhasil terkirim. Terima kasih!</span>
-                    </div>
-                  )}
+                    {sendStatus === "success" && (
+                      <div
+                        role="status"
+                        className="inline-flex items-center gap-2 rounded-full bg-[#E5484D]/10 px-3 py-1.5 font-mono text-xs text-[#E5484D]"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        <span>{t.contact.submitted}</span>
+                      </div>
+                    )}
+
+                    {sendStatus === "failed" && (
+                      <div className="flex flex-col gap-1">
+                        <p role="alert" className="font-mono text-xs text-orange">
+                          {t.contact.failed} {t.contact.tryAgain}
+                        </p>
+                        {sendDiagnostic && (
+                          <p className="font-mono text-[11px] leading-relaxed text-ivory-muted">
+                            {sendDiagnostic}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {sendStatus === "notConfigured" && (
+                      <p role="alert" className="font-mono text-xs text-orange">
+                        {t.contact.notConfigured}
+                      </p>
+                    )}
+                  </div>
+
+                  <p className="font-mono text-[11px] leading-relaxed text-ivory-muted">
+                    {t.contact.mailtoNote}
+                  </p>
                 </div>
               </form>
             </Reveal>

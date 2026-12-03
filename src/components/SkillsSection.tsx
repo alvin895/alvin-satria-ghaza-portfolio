@@ -119,7 +119,7 @@ export default function SkillsSection() {
           </div>
 
           {/* Bento Item 2: Orange Highlight "Currently Learning" Card (4 Cols) */}
-          <div className="lg:col-span-4 flex flex-col justify-between rounded-3xl border border-orange/50 bg-gradient-to-b from-surface to-surface-raised p-6 sm:p-8 shadow-[0_0_32px_rgba(255,113,56,0.12)]">
+          <div className="lg:col-span-4 flex flex-col justify-between rounded-3xl border border-orange/50 bg-gradient-to-b from-surface to-surface-raised p-6 sm:p-8 shadow-[0_0_32px_rgba(229,72,77,0.12)]">
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-orange/15 px-3 py-1 font-mono text-xs font-semibold text-orange">
@@ -194,7 +194,7 @@ export default function SkillsSection() {
                     key={stage.phase}
                     className={`flex flex-col justify-between rounded-2xl border p-6 transition-all ${
                       isNow
-                        ? "border-orange/60 bg-charcoal/80 shadow-[0_0_24px_rgba(255,113,56,0.1)]"
+                        ? "border-orange/60 bg-charcoal/80 shadow-[0_0_24px_rgba(229,72,77,0.1)]"
                         : "border-border-dark bg-charcoal/40"
                     }`}
                   >

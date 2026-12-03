@@ -1,11 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { X, Award, CheckCircle2, ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { CertificateItem } from "@/data/portfolioData";
+import { motion, useReducedMotion } from "framer-motion";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, X } from "lucide-react";
+import type { CertificateItem } from "@/data/portfolioData";
+import { logArchiveTranslations } from "@/i18n/translations";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import PdfPagePreview from "./log/PdfPagePreview";
+
+type PdfStatus = "checking" | "available" | "missing" | "error";
 
 interface CertificateModalProps {
   certificate: CertificateItem | null;
+  pdfStatus?: PdfStatus;
   onClose: () => void;
   onNext?: () => void;
   onPrev?: () => void;
@@ -13,17 +20,46 @@ interface CertificateModalProps {
 
 export default function CertificateModal({
   certificate,
+  pdfStatus = "missing",
   onClose,
   onNext,
   onPrev,
 }: CertificateModalProps) {
+  const { t, language } = useLanguage();
+  const messages = logArchiveTranslations[language];
+  const reducedMotion = useReducedMotion() === true;
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogContentRef = useRef<HTMLDivElement>(null);
+  const date = certificate?.issueDate ?? certificate?.eventDate;
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowRight" && onNext) onNext();
-      if (e.key === "ArrowLeft" && onPrev) onPrev();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+      if (event.key === "ArrowRight" && onNext) onNext();
+      if (event.key === "ArrowLeft" && onPrev) onPrev();
+      if (event.key === "Tab") {
+        const focusableElements =
+          dialogContentRef.current?.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])',
+          );
+        if (!focusableElements?.length) {
+          event.preventDefault();
+          return;
+        }
+
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+        if (!dialogContentRef.current?.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? lastElement : firstElement)?.focus();
+        } else if (event.shiftKey && document.activeElement === firstElement) {
+          event.preventDefault();
+          lastElement?.focus();
+        } else if (!event.shiftKey && document.activeElement === lastElement) {
+          event.preventDefault();
+          firstElement?.focus();
+        }
+      }
     };
 
     if (certificate) {
@@ -40,107 +76,132 @@ export default function CertificateModal({
 
   if (!certificate) return null;
 
+  const hasPdf = Boolean(certificate.pdfPath);
+  const pendingMessage =
+    pdfStatus === "checking"
+      ? messages.checkingFile
+      : pdfStatus === "error"
+        ? messages.fileCheckFailed
+        : messages.pdfUnavailable;
+
   return (
-    <div
+    <motion.div
       role="dialog"
       aria-modal="true"
       aria-labelledby="cert-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/80 p-4 backdrop-blur-sm sm:p-6"
+      initial={reducedMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reducedMotion ? 0 : 0.18 }}
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#08090D]/90 p-4 text-ivory backdrop-blur-sm sm:p-6"
       onClick={onClose}
     >
-      <div
-        className="relative w-full max-w-xl rounded-2xl border border-border-light bg-ivory p-6 sm:p-8 text-charcoal shadow-2xl transition-all"
-        onClick={(e) => e.stopPropagation()}
+      <motion.div
+        ref={dialogContentRef}
+        initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reducedMotion ? 0 : 0.18 }}
+        className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-border-dark bg-surface p-5 shadow-2xl sm:p-7"
+        onClick={(event) => event.stopPropagation()}
       >
-        {/* Navigation Arrows for Modal */}
         {onPrev && (
           <button
             type="button"
             onClick={onPrev}
-            aria-label="Previous certificate"
-            className="absolute -left-4 sm:-left-12 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-border-light bg-ivory text-charcoal shadow-md hover:border-orange hover:text-orange"
+            aria-label={t.modal.previous}
+            className="absolute start-2 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-border-dark bg-surface text-ivory shadow-md transition-colors hover:border-[#E5484D] sm:start-4"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
           </button>
         )}
         {onNext && (
           <button
             type="button"
             onClick={onNext}
-            aria-label="Next certificate"
-            className="absolute -right-4 sm:-right-12 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-border-light bg-ivory text-charcoal shadow-md hover:border-orange hover:text-orange"
+            aria-label={t.modal.next}
+            className="absolute end-14 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-border-dark bg-surface text-ivory shadow-md transition-colors hover:border-[#E5484D] sm:end-16"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
           </button>
         )}
 
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <span className="font-mono text-xs uppercase tracking-wider text-ink-muted">
-              {certificate.issuer} • {certificate.issueDate}
+        <div className="flex items-start justify-between gap-4 pe-20">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="font-mono text-xs uppercase tracking-wider text-ivory-muted">
+              {certificate.issuer ?? ""}
+              {date ? `${certificate.issuer ? " • " : ""}${date}` : ""}
+              {` • ${messages.certificateCategories[certificate.category]}`}
             </span>
-            <h3
-              id="cert-modal-title"
-              className="font-headline text-xl sm:text-2xl font-bold text-charcoal"
-            >
+            <h2 id="cert-modal-title" className="font-headline text-xl font-bold text-ivory sm:text-2xl">
               {certificate.title}
-            </h3>
+            </h2>
           </div>
           <button
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Tutup preview sertifikat"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-border-light bg-ivory-surface text-charcoal transition hover:border-orange hover:text-orange"
+            aria-label={t.modal.close}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-dark bg-surface text-ivory transition-colors hover:border-[#E5484D]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Certificate Preview Placeholder */}
-        <div className="mt-6 flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-xl border border-border-light bg-ivory-surface p-6 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-orange/15 text-orange">
-            <Award className="h-8 w-8 stroke-[1.5]" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <p className="font-headline text-sm font-semibold text-charcoal">
-              Full-Resolution Certificate Preview Placeholder
-            </p>
-            <p className="font-body text-xs text-ink-muted max-w-sm">
-              Sematkan scan dokumen resmi (.png/.pdf) ke dalam folder <code className="text-orange">/public/certificates</code>
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-charcoal/5 px-3 py-1 font-mono text-xs text-ink-muted">
-            <CheckCircle2 className="h-3.5 w-3.5 text-orange" />
-            <span>Official Credential</span>
-          </div>
+        <div className="relative mx-auto mt-5 flex max-h-[65vh] min-h-40 w-full max-w-[420px] items-center justify-center overflow-hidden rounded-xl border border-border-dark bg-[#08090D] sm:mt-6">
+          {pdfStatus === "available" && hasPdf ? (
+            <PdfPagePreview
+              source={certificate.pdfPath}
+              title={certificate.title}
+              targetWidth={1200}
+              containerClassName="relative flex max-h-[65vh] min-h-40 w-full max-w-[420px] items-center justify-center"
+              canvasClassName="block h-auto max-h-[65vh] w-auto max-w-full object-contain"
+              loadingLabel={messages.checkingFile}
+              errorLabel={messages.fileCheckFailed}
+            />
+          ) : (
+            <div className="flex flex-col items-center gap-3 px-5 py-8 text-center">
+              <FileText className="h-12 w-12 text-[#E5484D]" aria-hidden="true" />
+              <p className="font-headline text-sm font-semibold text-ivory">
+                {certificate.pdfPath ? pendingMessage : t.modal.previewPlaceholder}
+              </p>
+              {hasPdf && pdfStatus !== "available" && (
+                <code className="max-w-full break-all font-mono text-xs text-ivory-muted">
+                  {certificate.pdfPath}
+                </code>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Skills Tag Row & Download */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border-light pt-4">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-xs text-ink-muted mr-1">Skills:</span>
-            {certificate.skills.map((skill) => (
-              <span
-                key={skill}
-                className="rounded-sm border border-border-light bg-ivory-surface px-2.5 py-1 font-mono text-[11px] text-charcoal"
-              >
-                {skill}
+        {hasPdf && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border-dark pt-4">
+            {hasPdf && pdfStatus === "available" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={certificate.pdfPath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border-dark px-3 py-2 font-mono text-[10px] text-ivory transition-colors hover:border-[#E5484D]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.modal.openPdf}
+                </a>
+                <a
+                  href={certificate.pdfPath}
+                  download
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#E5484D] px-3 py-2 font-mono text-[10px] font-semibold text-[#101216] transition-colors hover:bg-[#FF6B73]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  {messages.download}
+                </a>
+              </div>
+            ) : hasPdf ? (
+              <span aria-live="polite" className="font-mono text-[10px] text-ivory-muted">
+                {pendingMessage}
               </span>
-            ))}
+            ) : null}
           </div>
-
-          <a
-            href={certificate.pdfUrl || "#"}
-            download
-            className="inline-flex items-center gap-1.5 rounded-full bg-charcoal px-4 py-2 font-body text-xs font-semibold text-ivory hover:bg-orange hover:text-charcoal transition-colors"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Download PDF</span>
-          </a>
-        </div>
-      </div>
-    </div>
+        )}
+      </motion.div>
+    </motion.div>
   );
 }

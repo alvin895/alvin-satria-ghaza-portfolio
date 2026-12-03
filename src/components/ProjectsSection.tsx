@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, ExternalLink, Code2, Server, Laptop, Layers } from "lucide-react";
-import Image from "next/image";
+import { ExternalLink } from "lucide-react";
+import { siGithub } from "simple-icons";
 import { portfolioData } from "@/data/portfolioData";
 import Reveal from "./motion/Reveal";
 import TiltCard from "./motion/TiltCard";
@@ -25,19 +25,6 @@ export default function ProjectsSection() {
     if (activeFilter === "all") return true;
     return p.category === activeFilter;
   });
-
-  const getProjectIcon = (category: string) => {
-    switch (category) {
-      case "devops":
-        return <Server className="h-8 w-8 text-orange" />;
-      case "web":
-        return <Laptop className="h-8 w-8 text-orange" />;
-      case "system":
-        return <Layers className="h-8 w-8 text-orange" />;
-      default:
-        return <Code2 className="h-8 w-8 text-orange" />;
-    }
-  };
 
   return (
     <section
@@ -108,6 +95,54 @@ export default function ProjectsSection() {
           <AnimatePresence mode="popLayout">
             {filteredProjects.map((proj) => {
               const isFeatured = proj.featured;
+              const cardContent = (
+                <>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-col gap-2">
+                      <span className="font-mono text-xs font-bold text-orange">
+                        {proj.projectNumber ? `PROJECT #${proj.projectNumber}` : "PROJECT"}
+                      </span>
+                      <h3 className="font-headline text-xl font-bold text-ivory sm:text-2xl">
+                        {proj.title}
+                      </h3>
+                    </div>
+                    {isFeatured && (
+                      <span className="shrink-0 rounded-full bg-orange/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-orange">
+                        Featured
+                      </span>
+                    )}
+                  </div>
+
+                  {proj.description && (
+                    <p className="mt-3 font-body text-sm leading-relaxed text-ivory-muted">
+                      {proj.description}
+                    </p>
+                  )}
+
+                  {proj.technologies && proj.technologies.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {proj.technologies.map((technology) => (
+                        <span
+                          key={technology}
+                          className="rounded-md border border-border-dark bg-charcoal px-2.5 py-1 font-mono text-xs text-ivory"
+                        >
+                          {technology}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mt-auto flex items-center gap-2 border-t border-border-dark pt-4">
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill={`#${siGithub.hex}`} aria-hidden="true">
+                      <path d={siGithub.path} />
+                    </svg>
+                    <span className="font-mono text-xs font-semibold text-ivory transition-colors group-hover:text-orange">
+                      GitHub Repository
+                    </span>
+                    <ExternalLink className="ms-auto h-3.5 w-3.5 text-ivory-muted" aria-hidden="true" />
+                  </div>
+                </>
+              );
 
               return (
                 <motion.div
@@ -120,100 +155,15 @@ export default function ProjectsSection() {
                   className={`flex flex-col ${isFeatured ? "md:col-span-2" : ""}`}
                 >
                   <TiltCard className="h-full">
-                    <article className="h-full rounded-3xl border border-border-dark bg-surface overflow-hidden flex flex-col justify-between hover:border-orange/60 transition-colors shadow-lg">
-                      <div className={`${isFeatured ? "grid grid-cols-1 lg:grid-cols-12" : "flex flex-col"}`}>
-                        {/* Project Screenshot / Schematic Area */}
-                        <div
-                          className={`aspect-[16/10] bg-surface-raised border-b lg:border-b-0 border-border-dark flex flex-col items-center justify-center gap-3 p-8 text-center relative overflow-hidden ${
-                            isFeatured ? "lg:col-span-6 lg:border-r" : ""
-                          }`}
-                        >
-                          {proj.image ? (
-                            <Image
-                              src={proj.image}
-                              alt={proj.title}
-                              fill
-                              className="object-cover"
-                            />
-                          ) : (
-                            <>
-                              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-charcoal border border-border-dark shadow-inner">
-                                {getProjectIcon(proj.category)}
-                              </div>
-                              <span className="font-mono text-xs text-ivory-muted uppercase tracking-wider">
-                                ARCHITECTURAL BLUEPRINT • {proj.projectNumber}
-                              </span>
-                            </>
-                          )}
-
-                          {/* Category Badge */}
-                          <div className="absolute top-4 left-4 rounded-full border border-border-dark bg-charcoal/80 px-3 py-1 font-mono text-[10px] text-orange uppercase tracking-wider backdrop-blur-sm">
-                            {proj.category}
-                          </div>
-                        </div>
-
-                        {/* Project Details */}
-                        <div
-                          className={`p-6 sm:p-8 flex flex-col justify-between gap-6 ${
-                            isFeatured ? "lg:col-span-6" : ""
-                          }`}
-                        >
-                          <div className="flex flex-col gap-3">
-                            <div className="flex items-center justify-between">
-                              <span className="font-mono text-xs font-bold text-orange">
-                                PROJECT #{proj.projectNumber}
-                              </span>
-                              {isFeatured && (
-                                <span className="rounded-full bg-orange/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-orange">
-                                  Featured
-                                </span>
-                              )}
-                            </div>
-
-                            <h3 className="font-headline text-xl sm:text-2xl font-bold text-ivory">
-                              {proj.title}
-                            </h3>
-
-                            <p className="font-body text-xs sm:text-sm text-ivory-muted leading-relaxed">
-                              {proj.description}
-                            </p>
-
-                            {/* Tech Stack Pills */}
-                            <div className="flex flex-wrap gap-1.5 pt-2">
-                              {proj.technologies.map((tech) => (
-                                <span
-                                  key={tech}
-                                  className="px-2.5 py-1 rounded-md border border-border-dark bg-charcoal font-mono text-xs text-ivory"
-                                >
-                                  {tech}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Action Links */}
-                          <div className="flex items-center gap-4 pt-4 border-t border-border-dark">
-                            <a
-                              href={proj.githubUrl || "https://github.com"}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-ivory hover:text-orange transition-colors"
-                            >
-                              <span>GitHub Repo</span>
-                              <ArrowUpRight className="h-3.5 w-3.5" />
-                            </a>
-
-                            <a
-                              href={proj.demoUrl || "#projects"}
-                              className="inline-flex items-center gap-1.5 font-mono text-xs text-ivory-muted hover:text-orange transition-colors"
-                            >
-                              <span>Live Demo</span>
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </a>
-                          </div>
-                        </div>
-                      </div>
-                    </article>
+                    <a
+                      href={proj.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${proj.title} — GitHub repository`}
+                      className="group flex h-full flex-col rounded-3xl border border-border-dark bg-surface p-6 shadow-lg transition-colors hover:border-orange/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange sm:p-8"
+                    >
+                      {cardContent}
+                    </a>
                   </TiltCard>
                 </motion.div>
               );

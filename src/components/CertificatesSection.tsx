@@ -3,19 +3,54 @@
 import { useState, useRef, useEffect } from "react";
 import { Award, Eye, Download, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
 import { portfolioData } from "@/data/portfolioData";
+import { logArchiveTranslations } from "@/i18n/translations";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import CertificateModal from "./CertificateModal";
 import Reveal from "./motion/Reveal";
 import TiltCard from "./motion/TiltCard";
 
 export default function CertificatesSection() {
   const { certificates } = portfolioData;
+  const { language } = useLanguage();
+  const messages = logArchiveTranslations[language];
   const [selectedCertIndex, setSelectedCertIndex] = useState<number | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [pdfStatuses, setPdfStatuses] = useState<
+    Record<string, "checking" | "available" | "missing" | "error">
+  >({});
 
   const featuredCert = certificates.find((c) => c.featured) || certificates[0];
   const carouselCerts = certificates;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const checkPdf = async (path: string) => {
+      try {
+        const response = await fetch(path, {
+          method: "HEAD",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        setPdfStatuses((current) => ({
+          ...current,
+          [path]: response.ok ? "available" : response.status === 404 ? "missing" : "error",
+        }));
+        if (!response.ok && response.status !== 404) {
+          console.error(`Could not check certificate PDF "${path}": HTTP ${response.status}`);
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error(`Could not check certificate PDF "${path}".`, error);
+        setPdfStatuses((current) => ({ ...current, [path]: "error" }));
+      }
+    };
+
+    void Promise.all(certificates.map((certificate) => checkPdf(certificate.pdfPath)));
+    return () => controller.abort();
+  }, [certificates]);
 
   const handleOpenModal = (index: number, btnElement?: HTMLButtonElement) => {
     if (btnElement) triggerRef.current = btnElement;
@@ -144,20 +179,22 @@ export default function CertificatesSection() {
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>Verified</span>
                   </span>
-                  <span className="font-mono text-xs text-ink-muted">
-                    {featuredCert.issueDate}
-                  </span>
+                  {featuredCert.issueDate && (
+                    <span className="font-mono text-xs text-ink-muted">{featuredCert.issueDate}</span>
+                  )}
                 </div>
 
                 <h3 className="font-headline text-2xl sm:text-3xl font-bold text-charcoal">
                   {featuredCert.title}
                 </h3>
-                <p className="font-body text-sm text-ink-muted leading-relaxed">
-                  {featuredCert.summary}
-                </p>
+                {featuredCert.description?.[language] && (
+                  <p className="font-body text-sm text-ink-muted leading-relaxed">
+                    {featuredCert.description[language]}
+                  </p>
+                )}
 
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  {featuredCert.skills.map((s) => (
+                  {(featuredCert.skills ?? []).map((s) => (
                     <span
                       key={s}
                       className="px-2.5 py-1 rounded-md bg-ivory border border-border-light font-mono text-xs text-charcoal"
@@ -177,14 +214,23 @@ export default function CertificatesSection() {
                     <span>View Certificate</span>
                   </button>
 
-                  <a
-                    href={featuredCert.pdfUrl || "#"}
-                    download
-                    className="inline-flex items-center gap-2 rounded-full border border-border-light bg-ivory px-5 py-2.5 font-body text-xs font-semibold text-charcoal hover:border-orange hover:text-orange transition-colors"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>Download PDF</span>
-                  </a>
+                  {pdfStatuses[featuredCert.pdfPath] === "available" ? (
+                    <a
+                      href={featuredCert.pdfPath}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-border-light bg-ivory px-5 py-2.5 font-body text-xs font-semibold text-charcoal hover:border-orange hover:text-orange transition-colors"
+                    >
+                      <Download className="h-4 w-4" />
+                      <span>{messages.viewCertificate}</span>
+                    </a>
+                  ) : (
+                    <span className="font-mono text-xs text-ink-muted">
+                      {pdfStatuses[featuredCert.pdfPath] === "checking"
+                        ? messages.checkingFile
+                        : messages.pdfUnavailable}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -219,19 +265,21 @@ export default function CertificatesSection() {
 
                     <header className="flex flex-col gap-1">
                       <span className="font-mono text-xs text-ink-muted">
-                        {cert.issuer} • {cert.issueDate}
+                        {[cert.issuer, cert.issueDate].filter(Boolean).join(" • ")}
                       </span>
                       <h4 className="font-headline text-base font-bold text-charcoal">
                         {cert.title}
                       </h4>
                     </header>
 
-                    <p className="font-body text-xs text-ink-muted leading-relaxed line-clamp-3">
-                      {cert.summary}
-                    </p>
+                    {cert.description?.[language] && (
+                      <p className="font-body text-xs text-ink-muted leading-relaxed line-clamp-3">
+                        {cert.description[language]}
+                      </p>
+                    )}
 
                     <div className="flex flex-wrap gap-1 pt-1">
-                      {cert.skills.slice(0, 3).map((s) => (
+                      {(cert.skills ?? []).slice(0, 3).map((s) => (
                         <span
                           key={s}
                           className="px-2 py-0.5 rounded-sm bg-ivory border border-border-light font-mono text-[10px] text-ink-muted"
@@ -239,9 +287,9 @@ export default function CertificatesSection() {
                           {s}
                         </span>
                       ))}
-                      {cert.skills.length > 3 && (
+                      {(cert.skills ?? []).length > 3 && (
                         <span className="px-2 py-0.5 rounded-sm bg-ivory border border-border-light font-mono text-[10px] text-orange">
-                          +{cert.skills.length - 3}
+                          +{(cert.skills ?? []).length - 3}
                         </span>
                       )}
                     </div>
@@ -257,14 +305,23 @@ export default function CertificatesSection() {
                       <span>Preview</span>
                     </button>
 
-                    <a
-                      href={cert.pdfUrl || "#"}
-                      download
-                      className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted hover:text-orange transition-colors"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>PDF</span>
-                    </a>
+                    {pdfStatuses[cert.pdfPath] === "available" ? (
+                      <a
+                        href={cert.pdfPath}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted hover:text-orange transition-colors"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>{messages.viewCertificate}</span>
+                      </a>
+                    ) : (
+                      <span className="font-mono text-[10px] text-ink-muted">
+                        {pdfStatuses[cert.pdfPath] === "checking"
+                          ? messages.checkingFile
+                          : messages.pdfUnavailable}
+                      </span>
+                    )}
                   </footer>
                 </article>
               </TiltCard>
@@ -287,6 +344,7 @@ export default function CertificatesSection() {
       {selectedCertIndex !== null && (
         <CertificateModal
           certificate={certificates[selectedCertIndex]}
+          pdfStatus={pdfStatuses[certificates[selectedCertIndex].pdfPath] ?? "checking"}
           onClose={handleCloseModal}
           onNext={handleNext}
           onPrev={handlePrev}

@@ -1,294 +1,263 @@
 "use client";
 
-import { useState, useEffect, useRef, MouseEvent } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
-import { RefreshCw, Sparkles, User, Baby } from "lucide-react";
+import { ArrowUp, User } from "lucide-react";
 import { heroPhotos } from "@/data/portfolioData";
-import { EASING } from "@/lib/motion";
+
+const PARTICLE_COLORS = ["#E5484D", "#F5F2EB", "#FFFFFF", "#FFB0B4"] as const;
+const FIREWORK_PARTICLES = Array.from({ length: 24 }, (_, index) => ({
+  angle: index * 15,
+  color: PARTICLE_COLORS[index % PARTICLE_COLORS.length],
+  distance: 30 + (index % 4) * 9,
+  isSparkle: index % 6 === 0,
+  size: index % 6 === 0 ? 10 : 3 + (index % 2),
+}));
 
 export default function HeroPhoto() {
   const [isChildhood, setIsChildhood] = useState(false);
-  const [hasInteracted, setHasInteracted] = useState(false);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [isHovered, setIsHovered] = useState(false);
-  const [isTouch, setIsTouch] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
   const [nowError, setNowError] = useState(false);
   const [childError, setChildError] = useState(false);
+  const [burst, setBurst] = useState<{
+    id: number;
+    originX: number;
+    originY: number;
+  } | null>(null);
+  const isAnimatingRef = useRef(false);
+  const activeFaceRef = useRef(false);
+  const animationTimerRef = useRef<number | null>(null);
+  const fireworkTimerRef = useRef<number | null>(null);
+  const burstSequenceRef = useRef(0);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const shouldReduceMotion = prefersReducedMotion === true;
+  const flipDuration = shouldReduceMotion ? 0 : 0.75;
 
-  const containerRef = useRef<HTMLButtonElement>(null);
-  const shouldReduceMotion = useReducedMotion();
-
-  // Detect touch device
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsTouch("ontouchstart" in window || navigator.maxTouchPoints > 0);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
+    const childPhoto = new window.Image();
+    childPhoto.src = heroPhotos.child;
 
-  // Preload childhood photo when idle or on hover
-  useEffect(() => {
-    if (typeof window === "undefined" || !heroPhotos.child) return;
-
-    const preload = () => {
-      const img = new window.Image();
-      img.src = heroPhotos.child;
+    return () => {
+      if (animationTimerRef.current !== null) {
+        window.clearTimeout(animationTimerRef.current);
+      }
+      if (fireworkTimerRef.current !== null) {
+        window.clearTimeout(fireworkTimerRef.current);
+      }
     };
-
-    if ("requestIdleCallback" in window) {
-      const id = (window as unknown as { requestIdleCallback: (cb: () => void) => number }).requestIdleCallback(preload);
-      return () => {
-        if ("cancelIdleCallback" in window) {
-          (window as unknown as { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(id);
-        }
-      };
-    } else {
-      const timer = setTimeout(preload, 1200);
-      return () => clearTimeout(timer);
-    }
   }, []);
 
-  // 3D tilt tracking for desktop
-  const handleMouseMove = (e: MouseEvent<HTMLButtonElement>) => {
-    if (shouldReduceMotion || isTouch || !containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
+  const handleToggle = (event: MouseEvent<HTMLButtonElement>) => {
+    if (isAnimatingRef.current) return;
 
-    const rotateX = ((y - centerY) / centerY) * -6;
-    const rotateY = ((x - centerX) / centerX) * 6;
-    setTilt({ x: rotateX, y: rotateY });
+    const nextIsChildhood = !isChildhood;
+    isAnimatingRef.current = true;
+    activeFaceRef.current = nextIsChildhood;
+    setIsAnimating(true);
+    setIsChildhood(nextIsChildhood);
+
+    if (!shouldReduceMotion) {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      const originX =
+        event.detail === 0
+          ? bounds.width / 2
+          : Math.min(bounds.width, Math.max(0, event.clientX - bounds.left));
+      const originY =
+        event.detail === 0
+          ? bounds.height / 2
+          : Math.min(bounds.height, Math.max(0, event.clientY - bounds.top));
+      burstSequenceRef.current += 1;
+      setBurst({ id: burstSequenceRef.current, originX, originY });
+      if (fireworkTimerRef.current !== null) {
+        window.clearTimeout(fireworkTimerRef.current);
+      }
+      fireworkTimerRef.current = window.setTimeout(() => {
+        setBurst(null);
+        fireworkTimerRef.current = null;
+      }, 750);
+    }
+
+    animationTimerRef.current = window.setTimeout(() => {
+      isAnimatingRef.current = false;
+      setIsAnimating(false);
+      animationTimerRef.current = null;
+    }, shouldReduceMotion ? 100 : 1000);
   };
 
-  const handleMouseLeave = () => {
-    setIsHovered(false);
-    setTilt({ x: 0, y: 0 });
-  };
+  const handleAnimationComplete = () => {
+    if (!isAnimatingRef.current || activeFaceRef.current !== isChildhood) return;
 
-  const handleMouseEnter = () => {
-    setIsHovered(true);
-  };
-
-  const handleToggle = () => {
-    setIsChildhood((prev) => !prev);
-    if (!hasInteracted) setHasInteracted(true);
+    isAnimatingRef.current = false;
+    setIsAnimating(false);
+    if (animationTimerRef.current !== null) {
+      window.clearTimeout(animationTimerRef.current);
+      animationTimerRef.current = null;
+    }
   };
 
   return (
-    <div className="relative flex flex-col items-center justify-center">
-      {/* Blurred Orange Radial Studio Glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-8 rounded-full bg-orange/15 blur-3xl"
-      />
-
-      {/* Floating Chips */}
-      {/* Chip 1: Top Left */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.6, duration: 0.6, ease: EASING }}
-        className="pointer-events-none absolute -top-4 -left-4 z-20 hidden sm:flex items-center gap-1.5 rounded-full border border-border-dark bg-surface/90 px-3.5 py-1.5 font-mono text-[11px] text-ivory shadow-lg backdrop-blur-md"
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-orange" />
-        <span>DevOps &amp; Linux</span>
-      </motion.div>
-
-      {/* Chip 2: Bottom Right */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.75, duration: 0.6, ease: EASING }}
-        className="pointer-events-none absolute -bottom-3 -right-3 z-20 hidden sm:flex items-center gap-1.5 rounded-full border border-border-dark bg-surface/90 px-3.5 py-1.5 font-mono text-[11px] text-ivory shadow-lg backdrop-blur-md"
-      >
-        <Sparkles className="h-3 w-3 text-orange" />
-        <span>Padang, ID</span>
-      </motion.div>
-
-      {/* Interactive Photo Button Frame */}
-      <button
-        ref={containerRef}
-        type="button"
-        onClick={handleToggle}
-        onMouseMove={handleMouseMove}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        aria-pressed={isChildhood}
-        aria-label={
-          isChildhood
-            ? "Show current photo of Alvin Satria Ghaza"
-            : "Show childhood photo of Alvin Satria Ghaza"
-        }
-        className="group relative cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-orange focus-visible:ring-offset-4 focus-visible:ring-offset-charcoal rounded-[36px]"
-      >
-        {/* Thin Orange Offset Outline Behind */}
+    <div className="relative flex flex-col items-center gap-2">
+      <div className="relative">
         <div
           aria-hidden="true"
-          className="absolute -inset-2.5 rounded-[42px] border border-orange/40 transition-transform duration-300 group-hover:scale-[1.02] group-hover:border-orange/70"
+          className="pointer-events-none absolute inset-1 z-0 rounded-full bg-[#E5484D]/15 blur-2xl"
         />
-
-        {/* 3D Card Flip Perspective Container */}
-        <div
-          className="relative h-[430px] w-[310px] sm:h-[480px] sm:w-[350px] transition-transform"
-          style={{
-            perspective: 1200,
-            transform:
-              !shouldReduceMotion && !isTouch && isHovered
-                ? `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`
-                : "none",
-            transition: "transform 250ms ease-out",
-          }}
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={handleToggle}
+          aria-pressed={isChildhood}
+          aria-busy={isAnimating}
+          aria-disabled={isAnimating}
+          aria-label={
+            isChildhood
+              ? "Tampilkan foto dewasa Alvin Satria Ghaza"
+              : "Tampilkan foto masa kecil Alvin Satria Ghaza"
+          }
+          className="group relative z-10 isolate h-[min(78vw,300px)] w-[min(78vw,300px)] rounded-full border border-[#E5484D]/80 bg-surface p-[3px] shadow-[0_0_32px_rgba(229,72,77,0.2)] transition-colors hover:border-[#E5484D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#E5484D] sm:h-[320px] sm:w-[320px] lg:h-[360px] lg:w-[360px]"
+          style={{ perspective: 1000 }}
         >
-          {/* Card Inner with 3D Flip */}
           <motion.div
-            animate={{
-              rotateY: isChildhood ? 180 : 0,
-              scale: isHovered && !shouldReduceMotion ? 1.01 : 1,
-            }}
+            animate={{ rotateY: isChildhood ? 180 : 0 }}
             transition={{
-              duration: shouldReduceMotion ? 0.3 : 0.8,
+              duration: flipDuration,
               ease: [0.22, 1, 0.36, 1],
             }}
-            className="relative h-full w-full rounded-[36px] overflow-hidden bg-surface border border-border-dark shadow-2xl"
-            style={{
-              transformStyle: "preserve-3d",
-            }}
+            onAnimationComplete={handleAnimationComplete}
+            className="relative h-full w-full rounded-full"
+            style={{ transformStyle: "preserve-3d" }}
           >
-            {/* FRONT FACE: Current Adult Photo (NOW) */}
             <div
-              className="absolute inset-0 h-full w-full rounded-[36px] overflow-hidden"
+              aria-hidden={isChildhood}
+              className="absolute inset-0 overflow-hidden rounded-full"
               style={{
                 backfaceVisibility: "hidden",
                 WebkitBackfaceVisibility: "hidden",
               }}
             >
-              {!nowError && heroPhotos.now ? (
+              {nowError ? (
+                <div className="flex h-full w-full items-center justify-center text-[#E5484D]/70">
+                  <User aria-hidden="true" className="h-16 w-16 stroke-[1]" />
+                </div>
+              ) : (
                 <Image
                   src={heroPhotos.now}
-                  alt="Alvin Satria Ghaza, current photo"
+                  alt="Foto Alvin Satria Ghaza saat ini"
                   fill
                   priority
-                  sizes="(max-width: 640px) 310px, 350px"
+                  unoptimized
+                  sizes="(max-width: 640px) 78vw, (max-width: 1024px) 320px, 360px"
                   className="object-cover"
+                  style={{ objectPosition: "center 45%" }}
                   onError={() => setNowError(true)}
                 />
-              ) : (
-                <div className="flex h-full w-full flex-col items-center justify-between p-7 text-center bg-gradient-to-b from-surface to-surface-raised">
-                  <div className="flex w-full items-center justify-between">
-                    <span className="font-mono text-[11px] font-semibold text-orange uppercase tracking-wider">
-                      STATUS: ACTIVE
-                    </span>
-                    <User className="h-4 w-4 text-orange" />
-                  </div>
-
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="flex h-28 w-28 items-center justify-center rounded-full border border-orange/30 bg-surface-raised shadow-[0_0_24px_rgba(255,113,56,0.12)] text-orange">
-                      <User className="h-12 w-12 stroke-[1.25]" />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <p className="font-headline text-base font-bold text-ivory">
-                        PROFILE PHOTO (NOW)
-                      </p>
-                      <p className="font-body text-xs text-ivory-muted max-w-[200px]">
-                        Letakkan foto dewasa di <code className="text-orange text-[10px]">/public/photos/alvin-now.jpg</code>
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="w-full rounded-full border border-border-dark bg-charcoal/50 py-1.5 font-mono text-[10px] text-ivory-muted">
-                    ALVIN SATRIA GHAZA
-                  </div>
-                </div>
               )}
-
-              {/* State Chip "NOW" */}
-              <div className="absolute top-4 left-4 z-10 flex items-center gap-1 rounded-full border border-border-dark bg-charcoal/80 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-orange backdrop-blur-sm">
-                <span className="h-1.5 w-1.5 rounded-full bg-orange animate-pulse" />
-                <span>NOW</span>
-              </div>
             </div>
 
-            {/* BACK FACE: Childhood Photo (THEN) */}
             <div
-              className="absolute inset-0 h-full w-full rounded-[36px] overflow-hidden bg-surface"
+              aria-hidden={!isChildhood}
+              className="absolute inset-0 overflow-hidden rounded-full"
               style={{
                 backfaceVisibility: "hidden",
                 WebkitBackfaceVisibility: "hidden",
                 transform: "rotateY(180deg)",
               }}
             >
-              {!childError && heroPhotos.child ? (
+              {childError ? (
+                <div className="flex h-full w-full items-center justify-center text-[#E5484D]/70">
+                  <User aria-hidden="true" className="h-16 w-16 stroke-[1]" />
+                </div>
+              ) : (
                 <Image
                   src={heroPhotos.child}
-                  alt="Alvin Satria Ghaza, childhood photo"
+                  alt="Foto Alvin Satria Ghaza saat kecil"
                   fill
-                  sizes="(max-width: 640px) 310px, 350px"
+                  unoptimized
+                  sizes="(max-width: 640px) 78vw, (max-width: 1024px) 320px, 360px"
                   className="object-cover"
                   onError={() => setChildError(true)}
                 />
-              ) : (
-                <div className="flex h-full w-full flex-col items-center justify-between p-7 text-center bg-gradient-to-b from-surface to-surface-raised">
-                  <div className="flex w-full items-center justify-between">
-                    <span className="font-mono text-[11px] font-semibold text-orange uppercase tracking-wider">
-                      STAGE: FOUNDATION
-                    </span>
-                    <Baby className="h-4 w-4 text-orange" />
-                  </div>
-
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="flex h-28 w-28 items-center justify-center rounded-full border border-orange/30 bg-surface-raised shadow-[0_0_24px_rgba(255,113,56,0.12)] text-orange">
-                      <Baby className="h-12 w-12 stroke-[1.25]" />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <p className="font-headline text-base font-bold text-ivory">
-                        CHILDHOOD PHOTO (THEN)
-                      </p>
-                      <p className="font-body text-xs text-ivory-muted max-w-[200px]">
-                        Letakkan foto masa kecil di <code className="text-orange text-[10px]">/public/photos/alvin-child.jpg</code>
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="w-full rounded-full border border-border-dark bg-charcoal/50 py-1.5 font-mono text-[10px] text-ivory-muted">
-                    LITTLE ALVIN
-                  </div>
-                </div>
               )}
-
-              {/* State Chip "THEN" */}
-              <div className="absolute top-4 left-4 z-10 flex items-center gap-1 rounded-full border border-border-dark bg-charcoal/80 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-orange backdrop-blur-sm">
-                <span className="h-1.5 w-1.5 rounded-full bg-orange animate-pulse" />
-                <span>THEN</span>
-              </div>
             </div>
           </motion.div>
-        </div>
+        </button>
 
-        {/* Corner Flip Indicator Icon */}
-        <div
+        {burst !== null && !shouldReduceMotion && (
+          <div
+            key={burst.id}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-full"
+          >
+            {FIREWORK_PARTICLES.map((particle, index) => {
+              const radians = (particle.angle * Math.PI) / 180;
+              const startX = burst.originX - particle.size / 2;
+              const startY = burst.originY - particle.size / 2;
+
+              return (
+                <motion.span
+                  key={`${burst.id}-${index}`}
+                  initial={{ opacity: 0, scale: 0.35, x: startX, y: startY }}
+                  animate={{
+                    opacity: [0, 0.95, 0],
+                    scale: particle.isSparkle ? [0.3, 1, 0.25] : [0.35, 1, 0.2],
+                    x: startX + Math.cos(radians) * particle.distance,
+                    y: startY + Math.sin(radians) * particle.distance,
+                    rotate: particle.isSparkle ? [0, 45, 90] : 0,
+                  }}
+                  transition={{
+                    duration: 0.62 + (index % 4) * 0.04,
+                    delay: (index % 5) * 0.02,
+                    ease: "easeOut",
+                  }}
+                  className="absolute left-0 top-0"
+                  style={{
+                    width: particle.size,
+                    height: particle.size,
+                    filter: `drop-shadow(0 0 4px ${particle.color})`,
+                  }}
+                >
+                  {particle.isSparkle ? (
+                    <svg viewBox="0 0 24 24" className="h-full w-full">
+                      <path
+                        d="M12 0C13.8 7.5 16.5 10.2 24 12C16.5 13.8 13.8 16.5 12 24C10.2 16.5 7.5 13.8 0 12C7.5 10.2 10.2 7.5 12 0Z"
+                        fill={particle.color}
+                      />
+                    </svg>
+                  ) : (
+                    <span
+                      className="block h-full w-full rounded-full"
+                      style={{ backgroundColor: particle.color }}
+                    />
+                  )}
+                </motion.span>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col items-center gap-0.5 text-[#E5484D]">
+        <div className="flex items-center justify-center gap-1.5 whitespace-nowrap font-mono text-[10px] tracking-wide">
+          <span className="font-semibold tracking-widest">
+            {isChildhood ? "THEN" : "NOW"}
+          </span>
+          <span aria-hidden="true" className="text-ivory-muted">·</span>
+          <span className="font-medium">Click here</span>
+        </div>
+        <motion.span
           aria-hidden="true"
-          className="absolute bottom-4 right-4 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-border-dark bg-charcoal/80 text-orange backdrop-blur-sm transition-transform duration-300 group-hover:rotate-180"
+          animate={shouldReduceMotion ? undefined : { y: [0, -3, 0], opacity: [0.7, 1, 0.7] }}
+          transition={
+            shouldReduceMotion
+              ? undefined
+              : { duration: 1.4, repeat: Infinity, ease: "easeInOut" }
+          }
         >
-          <RefreshCw className="h-4 w-4" />
-        </div>
-      </button>
-
-      {/* Interaction Hint Pill */}
-      {!hasInteracted && (
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ delay: 1, duration: 0.5 }}
-          className="mt-4 flex items-center gap-1.5 rounded-full border border-orange/30 bg-surface/90 px-3.5 py-1.5 font-mono text-[11px] text-orange shadow-sm backdrop-blur-sm"
-        >
-          <RefreshCw className="h-3 w-3 animate-spin [animation-duration:4s]" />
-          <span>{isTouch ? "Tap to see little Alvin" : "Click to see little Alvin"}</span>
-        </motion.div>
-      )}
+          <ArrowUp className="h-4 w-4" strokeWidth={1.75} />
+        </motion.span>
+      </div>
     </div>
   );
 }
